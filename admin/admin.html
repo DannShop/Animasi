@@ -30,7 +30,7 @@
 <body>
   <div class="config-banner" id="configAlert" hidden>
     <i data-lucide="alert-triangle"></i>
-    <span>Koneksi Supabase belum dikonfigurasi. Isi <code>url</code> dan <code>anonKey</code> di <code>../supabase-config.js</code> lalu muat ulang halaman.</span>
+    <span>Koneksi Supabase belum dikonfigurasi. Isi <code>url</code> dan <code>anonKey</code> di <code>../config.js</code> lalu muat ulang halaman.</span>
   </div>
 
   <!-- Login View -->
@@ -209,7 +209,7 @@
           <div class="panel-head">
             <div>
               <h2>Daftar Akun (<code>accounts</code>)</h2>
-              <p class="muted">Master bagan akun tersimpan di Supabase.</p>
+              <p class="muted">Edit langsung nama, kelompok, atau saldo normal. Otomatis sinkron ke Supabase &amp; halaman publik.</p>
             </div>
             <input type="search" class="search-input" id="accountsSearch" placeholder="Cari kode atau nama akun...">
           </div>
@@ -219,8 +219,9 @@
                 <tr>
                   <th>Kode</th>
                   <th>Nama Akun</th>
-                  <th>Kategori / Tipe</th>
+                  <th>Kelompok</th>
                   <th>Saldo Normal</th>
+                  <th>Aksi</th>
                 </tr>
               </thead>
               <tbody id="accountsTableBody"></tbody>
@@ -235,7 +236,7 @@
           <div class="panel-head">
             <div>
               <h2>Baris Jurnal (<code>journal_lines</code>)</h2>
-              <p class="muted">Catatan transaksi double-entry aktif.</p>
+              <p class="muted">Catatan transaksi double-entry aktif. Edit langsung lalu klik Simpan.</p>
             </div>
             <input type="search" class="search-input" id="journalsSearch" placeholder="Cari keterangan atau kode akun...">
           </div>
@@ -249,6 +250,7 @@
                   <th>Keterangan</th>
                   <th class="num">Debit</th>
                   <th class="num">Kredit</th>
+                  <th>Aksi</th>
                 </tr>
               </thead>
               <tbody id="journalsTableBody"></tbody>
@@ -257,6 +259,7 @@
                   <td colspan="4" class="mono"><strong>Total Terfilter</strong></td>
                   <td class="num mono"><strong id="journalFooterDebit">Rp0</strong></td>
                   <td class="num mono"><strong id="journalFooterCredit">Rp0</strong></td>
+                  <td></td>
                 </tr>
               </tfoot>
             </table>
