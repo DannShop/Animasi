@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin Console — DS Digital Integrasi</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./admin.css">
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('ds-admin-theme');
+        var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', saved === 'dark' || saved === 'light' ? saved : (dark ? 'dark' : 'light'));
+      } catch (e) {}
+    })();
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <script src="../supabase-config.js"></script>
+  <script src="./admin.js" defer></script>
+</head>
+<body>
+  <div class="config-banner" id="configAlert" hidden>
+    <i data-lucide="alert-triangle"></i>
+    <span>Koneksi Supabase belum dikonfigurasi. Isi <code>url</code> dan <code>anonKey</code> di <code>../supabase-config.js</code> lalu muat ulang halaman.</span>
+  </div>
+
+  <!-- Login View -->
+  <main class="auth-shell" id="loginView">
+    <div class="auth-card">
+      <div class="auth-head">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <path d="M18 2.5L31 7.2V17.4C31 24.8 25.4 30.8 18 33.5C10.6 30.8 5 24.8 5 17.4V7.2L18 2.5Z" fill="var(--ink)"/>
+            <path d="M12.2 12.2H16.2C18.5 12.2 20.1 13.7 20.1 16C20.1 18.3 18.5 19.8 16.2 19.8H12.2V12.2ZM14.4 14.1V17.9H16C17.2 17.9 17.9 17.1 17.9 16C17.9 14.9 17.2 14.1 16 14.1H14.4Z" fill="var(--bg)"/>
+            <path d="M21.4 20.2C21.4 18.7 22.6 17.7 24.2 17.7H24.6V19.6H24.2C23.6 19.6 23.3 19.9 23.3 20.4C23.3 21.1 24.9 21.3 24.9 23C24.9 24.3 23.8 25.3 22.2 25.3H19.4V23.4H22.1C22.7 23.4 23 23.2 23 22.8C23 22.1 21.4 21.9 21.4 20.2Z" fill="var(--accent)"/>
+          </svg>
+          <div>
+            <strong>Admin Console</strong>
+            <span class="mono muted-xs">DS Digital Integrasi</span>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" id="loginThemeToggle" aria-label="Ganti tema">
+          <i data-lucide="moon"></i>
+        </button>
+      </div>
+
+      <h1 class="auth-title">Masuk ke Panel Manajemen</h1>
+      <p class="auth-desc">Gunakan akun Supabase Auth yang sudah terdaftar untuk mengelola jurnal dan data akuntansi.</p>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="loginEmail">Email Admin</label>
+          <input type="email" id="loginEmail" autocomplete="email" required placeholder="admin@dsdigitalintegrasi.my.id">
+        </div>
+        <div class="field">
+          <label for="loginPassword">Kata Sandi</label>
+          <input type="password" id="loginPassword" autocomplete="current-password" required placeholder="••••••••">
+        </div>
+        <p class="error-box" id="loginError" hidden></p>
+        <button type="submit" class="btn btn-primary full-w" id="loginBtn">
+          <span>Masuk</span>
+          <i data-lucide="arrow-right"></i>
+        </button>
+      </form>
+
+      <a href="../index.html" class="back-link">
+        <i data-lucide="arrow-left"></i>
+        <span>Kembali ke Halaman Publik</span>
+      </a>
+    </div>
+  </main>
+
+  <!-- Dashboard View -->
+  <div class="app-shell" id="appView" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <path d="M18 2.5L31 7.2V17.4C31 24.8 25.4 30.8 18 33.5C10.6 30.8 5 24.8 5 17.4V7.2L18 2.5Z" fill="var(--ink)"/>
+            <path d="M12.2 12.2H16.2C18.5 12.2 20.1 13.7 20.1 16C20.1 18.3 18.5 19.8 16.2 19.8H12.2V12.2ZM14.4 14.1V17.9H16C17.2 17.9 17.9 17.1 17.9 16C17.9 14.9 17.2 14.1 16 14.1H14.4Z" fill="var(--bg)"/>
+            <path d="M21.4 20.2C21.4 18.7 22.6 17.7 24.2 17.7H24.6V19.6H24.2C23.6 19.6 23.3 19.9 23.3 20.4C23.3 21.1 24.9 21.3 24.9 23C24.9 24.3 23.8 25.3 22.2 25.3H19.4V23.4H22.1C22.7 23.4 23 23.2 23 22.8C23 22.1 21.4 21.9 21.4 20.2Z" fill="var(--accent)"/>
+          </svg>
+          <div>
+            <strong>DS Console</strong>
+            <span class="mono muted-xs" id="wibTime">--:-- WIB</span>
+          </div>
+        </div>
+
+        <nav class="nav-tabs" aria-label="Menu Admin">
+          <button type="button" class="nav-tab is-active" data-tab="overview">
+            <i data-lucide="upload-cloud"></i><span>Ringkasan &amp; Import</span>
+          </button>
+          <button type="button" class="nav-tab" data-tab="accounts">
+            <i data-lucide="book-open"></i><span>Akun</span>
+          </button>
+          <button type="button" class="nav-tab" data-tab="journals">
+            <i data-lucide="list"></i><span>Jurnal</span>
+          </button>
+          <button type="button" class="nav-tab" data-tab="logs">
+            <i data-lucide="history"></i><span>Riwayat Upload</span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <span class="user-chip mono" id="userEmail">-</span>
+          <a href="../index.html" class="icon-btn" aria-label="Lihat halaman publik" title="Halaman Publik">
+            <i data-lucide="external-link"></i>
+          </a>
+          <button type="button" class="icon-btn" id="refreshBtn" aria-label="Muat ulang data" title="Refresh">
+            <i data-lucide="refresh-cw"></i>
+          </button>
+          <button type="button" class="icon-btn" id="themeToggle" aria-label="Ganti tema" title="Tema">
+            <i data-lucide="moon" id="themeIcon"></i>
+          </button>
+          <button type="button" class="icon-btn danger-hover" id="logoutBtn" aria-label="Keluar" title="Keluar">
+            <i data-lucide="log-out"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- KPI Grid -->
+      <section class="kpi-grid" aria-label="Ringkasan Metrik">
+        <article class="glass-card kpi-card">
+          <span class="kpi-label">Total Akun</span>
+          <strong class="kpi-value mono" id="kpiAccounts">0</strong>
+        </article>
+        <article class="glass-card kpi-card">
+          <span class="kpi-label">Baris Jurnal</span>
+          <strong class="kpi-value mono" id="kpiLines">0</strong>
+        </article>
+        <article class="glass-card kpi-card">
+          <span class="kpi-label">Total Debit</span>
+          <strong class="kpi-value mono" id="kpiDebit">Rp0</strong>
+        </article>
+        <article class="glass-card kpi-card">
+          <span class="kpi-label">Total Kredit</span>
+          <strong class="kpi-value mono" id="kpiCredit">Rp0</strong>
+          <span class="status-pill mono" id="kpiBalanceState">Memuat</span>
+        </article>
+      </section>
+
+      <!-- Tab: Overview & Atomic Import -->
+      <section class="tab-panel" id="tab-overview">
+        <div class="glass-card panel-pad">
+          <div class="panel-head">
+            <div>
+              <h2>Import &amp; Sinkronisasi Jurnal (Atomik)</h2>
+              <p class="muted">Unggah file <code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>, atau <code>.json</code> untuk divalidasi balance debit/kredit sebelum dikirim ke RPC <code>replace_journal_data</code>.</p>
+            </div>
+          </div>
+
+          <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Pilih file spreadsheet jurnal">
+            <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.json" hidden>
+            <i data-lucide="file-spreadsheet"></i>
+            <strong>Tarik file ke sini atau klik untuk memilih</strong>
+            <span class="muted-xs">Kolom yang didukung: <code>account_code</code> / <code>kode</code>, <code>account_name</code> / <code>nama_akun</code>, <code>date</code> / <code>tanggal</code>, <code>description</code> / <code>keterangan</code>, <code>debit</code>, <code>credit</code> / <code>kredit</code></span>
+          </div>
+
+          <p class="inline-msg" id="uploadMsg" hidden></p>
+
+          <div class="preview-wrap" id="previewWrap" hidden>
+            <div class="preview-bar">
+              <div>
+                <strong id="previewMeta">Preview Data</strong>
+                <span class="status-pill mono" id="previewStatus">-</span>
+              </div>
+              <div class="preview-actions">
+                <button type="button" class="btn btn-secondary" id="clearPreviewBtn">Batal</button>
+                <button type="button" class="btn btn-primary" id="syncRpcBtn">
+                  <i data-lucide="database"></i>
+                  <span>Simpan ke Supabase</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Kode</th>
+                    <th>Nama Akun</th>
+                    <th>Keterangan</th>
+                    <th class="num">Debit</th>
+                    <th class="num">Kredit</th>
+                  </tr>
+                </thead>
+                <tbody id="previewTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: Accounts -->
+      <section class="tab-panel" id="tab-accounts" hidden>
+        <div class="glass-card panel-pad">
+          <div class="panel-head">
+            <div>
+              <h2>Daftar Akun (<code>accounts</code>)</h2>
+              <p class="muted">Master bagan akun tersimpan di Supabase.</p>
+            </div>
+            <input type="search" class="search-input" id="accountsSearch" placeholder="Cari kode atau nama akun...">
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Kode</th>
+                  <th>Nama Akun</th>
+                  <th>Kategori / Tipe</th>
+                  <th>Saldo Normal</th>
+                </tr>
+              </thead>
+              <tbody id="accountsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: Journal Lines -->
+      <section class="tab-panel" id="tab-journals" hidden>
+        <div class="glass-card panel-pad">
+          <div class="panel-head">
+            <div>
+              <h2>Baris Jurnal (<code>journal_lines</code>)</h2>
+              <p class="muted">Catatan transaksi double-entry aktif.</p>
+            </div>
+            <input type="search" class="search-input" id="journalsSearch" placeholder="Cari keterangan atau kode akun...">
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Ref</th>
+                  <th>Kode Akun</th>
+                  <th>Keterangan</th>
+                  <th class="num">Debit</th>
+                  <th class="num">Kredit</th>
+                </tr>
+              </thead>
+              <tbody id="journalsTableBody"></tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="4" class="mono"><strong>Total Terfilter</strong></td>
+                  <td class="num mono"><strong id="journalFooterDebit">Rp0</strong></td>
+                  <td class="num mono"><strong id="journalFooterCredit">Rp0</strong></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: Upload Logs -->
+      <section class="tab-panel" id="tab-logs" hidden>
+        <div class="glass-card panel-pad">
+          <div class="panel-head">
+            <div>
+              <h2>Riwayat Upload (<code>upload_logs</code>)</h2>
+              <p class="muted">Audit log sinkronisasi terakhir (zona waktu Asia/Jakarta).</p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Waktu (WIB)</th>
+                  <th>Nama File</th>
+                  <th>Oleh</th>
+                  <th class="num">Jumlah Baris</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="logsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

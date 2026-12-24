@@ -1,466 +1,3767 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="light">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DS Digital Studio — Siklus Akuntansi Interaktif</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="DS Digital Integrasi — Perusahaan pengembangan perangkat lunak, aplikasi web, commerce digital, dan integrasi API dari Pontianak, Indonesia.">
+  <meta name="color-scheme" content="light dark">
+  <title>DS Digital Integrasi — Software Engineering & Digital Systems</title>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('ds-theme');
+        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+        var savedLang = localStorage.getItem('ds-lang');
+        if (savedLang === 'en' || savedLang === 'id') {
+          document.documentElement.setAttribute('lang', savedLang);
+        }
+      } catch (e) {}
+    })();
+  </script>
 
-  <link rel="stylesheet" href="/style.css" />
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+
+  <style>
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+      --radius-xs: 8px;
+      --radius-sm: 12px;
+      --radius-md: 18px;
+      --radius-lg: 24px;
+
+      --header-h: 68px;
+      --container-max: 1200px;
+
+      /* Light theme */
+      --bg: #f6f7f9;
+      --bg-subtle: #edeff3;
+      --surface: #ffffff;
+      --surface-elevated: #ffffff;
+      --surface-glass: rgba(246, 247, 249, 0.78);
+      --surface-glass-strong: rgba(255, 255, 255, 0.88);
+      --ink: #0b0d12;
+      --ink-secondary: #434a59;
+      --ink-muted: #656e80;
+      --border: rgba(11, 13, 18, 0.08);
+      --border-strong: rgba(11, 13, 18, 0.16);
+      --accent: #2c2255;
+      --accent-ink: #ffffff;
+      --accent-soft: rgba(44, 34, 85, 0.07);
+      --signal: #3f6212;
+      --signal-bg: rgba(182, 243, 106, 0.28);
+      --btn-primary-bg: #0b0d12;
+      --btn-primary-ink: #ffffff;
+      --btn-primary-hover: #212633;
+      --shadow-sm: 0 1px 2px rgba(11, 13, 18, 0.04);
+      --shadow-md: 0 10px 30px -12px rgba(11, 13, 18, 0.1);
+      --shadow-lg: 0 28px 60px -20px rgba(11, 13, 18, 0.18);
+      --spotlight: rgba(44, 34, 85, 0.055);
+      --mockup-bg: #f1f3f7;
+      --mockup-panel: #ffffff;
+      --mockup-bar: rgba(11, 13, 18, 0.11);
+      --mockup-accent: #2c2255;
+      --danger: #b42318;
+      --danger-bg: rgba(180, 35, 24, 0.08);
+      --scrim: rgba(11, 13, 18, 0.44);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #0b0d12;
+      --bg-subtle: #11141c;
+      --surface: #12151d;
+      --surface-elevated: #171b25;
+      --surface-glass: rgba(11, 13, 18, 0.78);
+      --surface-glass-strong: rgba(20, 24, 33, 0.9);
+      --ink: #f4f6fa;
+      --ink-secondary: #a4adbe;
+      --ink-muted: #7f899d;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --accent: #b6f36a;
+      --accent-ink: #0b0d12;
+      --accent-soft: rgba(182, 243, 106, 0.1);
+      --signal: #b6f36a;
+      --signal-bg: rgba(182, 243, 106, 0.12);
+      --btn-primary-bg: #f4f6fa;
+      --btn-primary-ink: #0b0d12;
+      --btn-primary-hover: #dde2ec;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 14px 36px -14px rgba(0, 0, 0, 0.55);
+      --shadow-lg: 0 32px 72px -20px rgba(0, 0, 0, 0.75);
+      --spotlight: rgba(255, 255, 255, 0.045);
+      --mockup-bg: #0e1118;
+      --mockup-panel: #161a24;
+      --mockup-bar: rgba(255, 255, 255, 0.12);
+      --mockup-accent: #b6f36a;
+      --danger: #f97066;
+      --danger-bg: rgba(249, 112, 102, 0.12);
+      --scrim: rgba(0, 0, 0, 0.62);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--ink);
+      background-color: var(--bg);
+      overflow-x: clip;
+      transition: background-color 0.28s ease, color 0.28s ease;
+    }
+
+    body.is-locked {
+      overflow: hidden;
+    }
+
+    img, svg {
+      display: block;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: -100px;
+      left: 16px;
+      z-index: 120;
+      padding: 10px 16px;
+      border-radius: var(--radius-xs);
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-ink);
+      font-weight: 500;
+      font-size: 14px;
+      transition: top 0.2s var(--ease-spring);
+    }
+
+    .skip-link:focus {
+      top: 12px;
+    }
+
+    .scroll-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      z-index: 90;
+      background: transparent;
+      pointer-events: none;
+    }
+
+    .scroll-progress__bar {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.08s linear;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--container-max);
+      margin-inline: auto;
+      padding-inline: clamp(20px, 4vw, 36px);
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    section {
+      scroll-margin-top: calc(var(--header-h) + 20px);
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 80;
+      height: var(--header-h);
+      background: var(--surface-glass);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-bottom: 1px solid var(--border);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .header-inner {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      min-height: 44px;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .brand-name {
+      font-size: 14.5px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .desktop-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-link {
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      transition: color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .nav-link:hover,
+    .nav-link.is-active {
+      color: var(--ink);
+      background: var(--accent-soft);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      height: 36px;
+    }
+
+    .lang-btn {
+      border: 0;
+      background: transparent;
+      padding: 0 9px;
+      height: 28px;
+      border-radius: 7px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: background-color 0.2s var(--ease-spring), color 0.2s ease;
+    }
+
+    .lang-btn[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 0.18s ease, transform 0.22s var(--ease-spring), background-color 0.18s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .icon-btn svg {
+      width: 17px;
+      height: 17px;
+      stroke-width: 1.85;
+    }
+
+    .header-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-ink);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      transition: background-color 0.18s ease, transform 0.22s var(--ease-spring);
+    }
+
+    .header-cta:hover {
+      background: var(--btn-primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .header-cta svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .mobile-toggle {
+      display: none;
+      width: 42px;
+      height: 42px;
+    }
+
+    /* Mobile navigation sheet */
+    .mobile-menu {
+      position: fixed;
+      inset: var(--header-h) 0 0 0;
+      z-index: 75;
+      background: var(--surface-glass-strong);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border-top: 1px solid var(--border);
+      padding: 20px 24px calc(28px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-8px);
+      transition: opacity 0.24s var(--ease-out), transform 0.28s var(--ease-spring), visibility 0.24s ease;
+    }
+
+    .mobile-menu.is-open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .mobile-menu__links {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--border);
+    }
+
+    .mobile-menu__link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 2px;
+      border-bottom: 1px solid var(--border);
+      font-size: 20px;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      min-height: 56px;
+    }
+
+    .mobile-menu__link span.mono {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .mobile-menu__footer {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .mobile-menu__meta {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      line-height: 1.6;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 0 22px;
+      border-radius: var(--radius-sm);
+      font-size: 14.5px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.24s var(--ease-spring), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.22s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-ink);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-primary:hover {
+      background: var(--btn-primary-hover);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--ink);
+      transform: translateY(-1px);
+    }
+
+    /* Hero: Asymmetric editorial architecture (no pill badges) */
+    .hero {
+      padding-top: clamp(44px, 7vw, 92px);
+      padding-bottom: clamp(56px, 8vw, 108px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.82fr);
+      gap: clamp(32px, 5vw, 68px);
+      align-items: end;
+    }
+
+    .hero-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .hero-eyebrow__rule {
+      width: 28px;
+      height: 1px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-size: clamp(2.35rem, 5.1vw, 4.35rem);
+      font-weight: 600;
+      line-height: 1.04;
+      letter-spacing: -0.04em;
+      color: var(--ink);
+      max-width: 14.5ch;
+    }
+
+    .hero-lead {
+      margin: 24px 0 0;
+      max-width: 54ch;
+      font-size: clamp(1rem, 1.35vw, 1.125rem);
+      line-height: 1.65;
+      color: var(--ink-secondary);
+    }
+
+    .hero-actions {
+      margin-top: 34px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    /* Right column architectural spec sheet */
+    .studio-spec {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .studio-spec__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .studio-spec__rows {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .spec-row {
+      display: grid;
+      grid-template-columns: 110px minmax(0, 1fr);
+      gap: 12px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13.5px;
+      align-items: baseline;
+    }
+
+    .spec-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 4px;
+    }
+
+    .spec-key {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+
+    .spec-val {
+      color: var(--ink);
+      font-weight: 500;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .spec-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .metric-num {
+      font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .metric-label {
+      margin-top: 5px;
+      font-size: 11.5px;
+      line-height: 1.35;
+      color: var(--ink-muted);
+    }
+
+    /* Section Header */
+    .section-band {
+      padding-block: clamp(64px, 8.5vw, 112px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-band--subtle {
+      background: var(--bg-subtle);
+    }
+
+    .section-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+      gap: 24px clamp(28px, 5vw, 64px);
+      align-items: end;
+      margin-bottom: clamp(32px, 4.5vw, 52px);
+    }
+
+    .section-index {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: clamp(1.75rem, 3.2vw, 2.65rem);
+      font-weight: 600;
+      line-height: 1.12;
+      letter-spacing: -0.035em;
+      color: var(--ink);
+    }
+
+    .section-desc {
+      margin: 0;
+      font-size: 15.5px;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+      max-width: 52ch;
+    }
+
+    /* Bento Grid Services */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .bento-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+      padding: clamp(22px, 2.8vw, 32px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.34s var(--ease-spring), border-color 0.22s ease, box-shadow 0.28s ease;
+    }
+
+    .bento-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), var(--spotlight), transparent 65%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    @media (hover: hover) {
+      .bento-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--border-strong);
+        box-shadow: var(--shadow-md);
+      }
+      .bento-card:hover::before {
+        opacity: 1;
+      }
+    }
+
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    .span-12 { grid-column: span 12; }
+
+    .bento-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .bento-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .bento-icon svg {
+      width: 19px;
+      height: 19px;
+      stroke-width: 1.75;
+    }
+
+    .bento-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    .bento-title {
+      margin: 0 0 10px;
+      font-size: clamp(1.15rem, 1.8vw, 1.38rem);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+      color: var(--ink);
+    }
+
+    .bento-copy {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.62;
+      color: var(--ink-secondary);
+      max-width: 56ch;
+    }
+
+    .bento-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      color: var(--ink-secondary);
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .bento-wide {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.45fr);
+      gap: 28px;
+      align-items: center;
+    }
+
+    .bento-pillars {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .pillar-item {
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .pillar-item strong {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      margin-bottom: 4px;
+    }
+
+    .pillar-item span {
+      display: block;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-muted);
+    }
+
+    /* Portfolio / Selected Work */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .filter-btn {
+      min-height: 38px;
+      padding: 0 15px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s var(--ease-spring);
+    }
+
+    .filter-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .filter-btn[aria-pressed="true"] {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+
+    .projects-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .project-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+      padding: 0;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.34s var(--ease-spring), border-color 0.22s ease, box-shadow 0.28s ease;
+    }
+
+    .project-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-md);
+    }
+
+    .project-card[hidden] {
+      display: none;
+    }
+
+    .project-visual {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: var(--mockup-bg);
+      border-bottom: 1px solid var(--border);
+      padding: clamp(16px, 2.4vw, 26px);
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .ui-frame {
+      width: 100%;
+      background: var(--mockup-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform 0.4s var(--ease-spring);
+    }
+
+    .project-card:hover .ui-frame {
+      transform: scale(1.018);
+    }
+
+    .ui-chrome {
+      height: 26px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    .ui-dots {
+      display: flex;
+      gap: 5px;
+    }
+
+    .ui-dots span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--mockup-bar);
+    }
+
+    .ui-body {
+      flex: 1;
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    /* Individual UI schematic previews */
+    .preview-commerce {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: auto 1fr;
+    }
+
+    .preview-tile {
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .preview-tile__label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+
+    .preview-tile__val {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .preview-bars {
+      grid-column: span 3;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      padding: 10px 12px;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .preview-bar {
+      flex: 1;
+      border-radius: 4px 4px 2px 2px;
+      background: var(--mockup-bar);
+    }
+
+    .preview-bar--hi {
+      background: var(--mockup-accent);
+    }
+
+    .preview-cbt {
+      grid-template-columns: 1.5fr 1fr;
+    }
+
+    .cbt-q {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .sk-line {
+      height: 6px;
+      border-radius: 4px;
+      background: var(--mockup-bar);
+    }
+
+    .sk-line--strong {
+      background: var(--ink-muted);
+      opacity: 0.45;
+      height: 7px;
+    }
+
+    .cbt-opt {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .cbt-opt--active {
+      border-color: var(--mockup-accent);
+    }
+
+    .cbt-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    .cbt-opt--active .cbt-dot {
+      background: var(--mockup-accent);
+      border-color: var(--mockup-accent);
+    }
+
+    .cbt-grid {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: var(--bg);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+      align-content: start;
+    }
+
+    .cbt-cell {
+      aspect-ratio: 1;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .cbt-cell--done {
+      background: var(--mockup-accent);
+      border-color: var(--mockup-accent);
+      opacity: 0.85;
+    }
+
+    .cbt-cell--cur {
+      border: 1.5px solid var(--ink);
+    }
+
+    .preview-iacs {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 1fr;
+    }
+
+    .ledger-table {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .ledger-row {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 0.9fr;
+      gap: 8px;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--ink-secondary);
+      align-items: center;
+    }
+
+    .ledger-row:last-child {
+      border-bottom: 0;
+    }
+
+    .ledger-row--head {
+      background: var(--surface);
+      color: var(--ink-muted);
+      font-size: 8.5px;
+      text-transform: uppercase;
+    }
+
+    .ledger-num {
+      text-align: right;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .preview-pay {
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      padding: 18px 14px;
+    }
+
+    .pay-node {
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      background: var(--bg);
+      padding: 10px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .pay-node--center {
+      border-color: var(--mockup-accent);
+      background: var(--surface);
+    }
+
+    .pay-node__code {
+      font-family: var(--font-mono);
+      font-size: 8.5px;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .pay-node__name {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .pay-link {
+      width: 18px;
+      height: 1px;
+      background: var(--border-strong);
+      position: relative;
+    }
+
+    .project-body {
+      padding: clamp(20px, 2.5vw, 26px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .project-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .status-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.03em;
+      color: var(--signal);
+      background: var(--signal-bg);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .status-label--neutral {
+      color: var(--ink-secondary);
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .project-title {
+      margin: 0;
+      font-size: clamp(1.2rem, 1.8vw, 1.4rem);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+    }
+
+    .project-summary {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+      flex: 1;
+    }
+
+    .project-foot {
+      margin-top: 8px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .project-stack {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .project-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .project-link svg {
+      width: 15px;
+      height: 15px;
+      transition: transform 0.22s var(--ease-spring);
+    }
+
+    .project-card:hover .project-link svg {
+      transform: translate(2px, -2px);
+    }
+
+    /* Engineering Process (Swiss Hairline Grid) */
+    .process-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .process-step {
+      padding: clamp(22px, 2.5vw, 30px);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .process-step:last-child {
+      border-right: 0;
+    }
+
+    .process-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .process-step h3 {
+      margin: 0 0 8px;
+      font-size: 16.5px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .process-step p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.62;
+      color: var(--ink-secondary);
+    }
+
+    .process-output {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* About / Studio + FAQ Split */
+    .studio-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: clamp(32px, 5vw, 68px);
+      align-items: start;
+    }
+
+    .studio-prose {
+      margin: 0 0 24px;
+      font-size: 15.5px;
+      line-height: 1.7;
+      color: var(--ink-secondary);
+    }
+
+    .data-list {
+      border-top: 1px solid var(--border);
+    }
+
+    .data-item {
+      display: grid;
+      grid-template-columns: 150px minmax(0, 1fr);
+      gap: 12px;
+      padding: 15px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .data-item dt {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .data-item dd {
+      margin: 0;
+      color: var(--ink);
+      font-weight: 500;
+      overflow-wrap: anywhere;
+    }
+
+    /* FAQ Accordion */
+    .faq-list {
+      border-top: 1px solid var(--border);
+    }
+
+    .faq-item {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .faq-trigger {
+      width: 100%;
+      padding: 20px 0;
+      background: transparent;
+      border: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      text-align: left;
+      font-size: 15.5px;
+      font-weight: 500;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .faq-trigger svg {
+      width: 18px;
+      height: 18px;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+      transition: transform 0.28s var(--ease-spring);
+    }
+
+    .faq-item.is-open .faq-trigger svg {
+      transform: rotate(180deg);
+    }
+
+    .faq-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.3s var(--ease-spring);
+    }
+
+    .faq-item.is-open .faq-panel {
+      grid-template-rows: 1fr;
+    }
+
+    .faq-panel__inner {
+      overflow: hidden;
+    }
+
+    .faq-panel__inner p {
+      margin: 0 0 20px;
+      font-size: 14.5px;
+      line-height: 1.68;
+      color: var(--ink-secondary);
+      max-width: 58ch;
+    }
+
+    /* Contact Section */
+    .contact-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.15fr);
+      gap: clamp(32px, 5vw, 68px);
+      align-items: start;
+    }
+
+    .contact-channels {
+      margin-top: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .channel-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 18px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: border-color 0.2s ease, transform 0.22s var(--ease-spring);
+    }
+
+    .channel-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .channel-left {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .channel-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .channel-icon svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    .channel-label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+    }
+
+    .channel-value {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+
+    .copy-mini {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: color 0.18s ease, border-color 0.18s ease;
+    }
+
+    .copy-mini:hover {
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
+
+    .copy-mini svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .contact-form {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: clamp(22px, 3vw, 34px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14.5px;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .field textarea {
+      min-height: 120px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+
+    .field-error {
+      font-size: 12.5px;
+      color: var(--danger);
+      display: none;
+    }
+
+    .field.has-error .field-error {
+      display: block;
+    }
+
+    .field.has-error input,
+    .field.has-error textarea {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .form-hint {
+      margin: 12px 0 0;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+
+    .brief-result {
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      display: none;
+    }
+
+    .brief-result.is-visible {
+      display: block;
+    }
+
+    .brief-result__head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+
+    .brief-result__head svg {
+      width: 17px;
+      height: 17px;
+      color: var(--signal);
+    }
+
+    .brief-result__text {
+      margin: 0 0 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .brief-result__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Footer */
+    .site-footer {
+      padding-block: 40px calc(32px + env(safe-area-inset-bottom));
+      background: var(--bg);
+    }
+
+    .footer-grid {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 32px;
+      flex-wrap: wrap;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .footer-brand p {
+      margin: 10px 0 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      max-width: 36ch;
+      line-height: 1.55;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px 28px;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+    }
+
+    .footer-links a:hover {
+      color: var(--ink);
+    }
+
+    .footer-bottom {
+      padding-top: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    /* Case Study Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--scrim);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.26s ease, visibility 0.26s ease;
+    }
+
+    .drawer-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 105;
+      width: min(620px, 100vw);
+      background: var(--surface);
+      border-left: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      transform: translateX(100%);
+      transition: transform 0.36s var(--ease-spring);
+    }
+
+    .drawer.is-open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .drawer-head__meta {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .drawer-title {
+      margin: 0 0 8px;
+      font-size: clamp(1.45rem, 2.8vw, 1.9rem);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+
+    .drawer-summary {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+    }
+
+    .drawer-specs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .drawer-spec {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .drawer-spec span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .drawer-spec strong {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .drawer-section h4 {
+      margin: 0 0 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--ink-muted);
+    }
+
+    .drawer-section p {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.68;
+      color: var(--ink-secondary);
+    }
+
+    .drawer-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .drawer-list li {
+      position: relative;
+      padding-left: 18px;
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+    }
+
+    .drawer-list li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0.68em;
+      width: 6px;
+      height: 1px;
+      background: var(--accent);
+    }
+
+    .drawer-foot {
+      padding: 16px 24px calc(16px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-shrink: 0;
+      background: var(--surface);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 16px);
+      z-index: 130;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--ink);
+      color: var(--bg);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.22s ease, transform 0.28s var(--ease-spring), visibility 0.22s ease;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.55s var(--ease-out), transform 0.6s var(--ease-spring);
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1024px) {
+      .hero-grid,
+      .section-head,
+      .studio-layout,
+      .contact-grid,
+      .bento-wide {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .hero-title {
+        max-width: 18ch;
+      }
+
+      .process-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .process-step:nth-child(2) {
+        border-right: 0;
+      }
+
+      .process-step:nth-child(1),
+      .process-step:nth-child(2) {
+        border-bottom: 1px solid var(--border);
+      }
+
+      .bento-pillars {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 860px) {
+      .desktop-nav,
+      .header-cta {
+        display: none;
+      }
+
+      .mobile-toggle {
+        display: inline-flex;
+      }
+
+      .span-7,
+      .span-5 {
+        grid-column: span 12;
+      }
+
+      .projects-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .bento-pillars {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .process-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .process-step {
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .process-step:last-child {
+        border-bottom: 0;
+      }
+
+      .form-row,
+      .drawer-specs {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .spec-row,
+      .data-item {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+      }
+
+      .spec-metrics {
+        gap: 10px;
+      }
+
+      .drawer {
+        top: auto;
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: 90dvh;
+        border-left: 0;
+        border-top: 1px solid var(--border-strong);
+        border-radius: 20px 20px 0 0;
+        transform: translateY(100%);
+      }
+
+      .drawer.is-open {
+        transform: translateY(0);
+      }
+
+      .hero-actions .btn {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
 </head>
 <body>
+  <a href="#main-content" class="skip-link" data-i18n="skip">Lewati ke konten utama</a>
 
-  <!-- Smart Top Navbar -->
-  <header class="site-header" id="siteHeader">
-    <div class="nav-inner">
-      <a href="#hero" class="brand-mark" aria-label="DS Digital Studio Beranda">
-        <span class="brand-dot" aria-hidden="true">
-          <i data-lucide="scale"></i>
+  <div class="scroll-progress" aria-hidden="true">
+    <div class="scroll-progress__bar" id="scrollProgress"></div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="DS Digital Integrasi Home">
+        <svg class="brand-mark" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M18 2.5L31 7.2V17.4C31 24.8 25.4 30.8 18 33.5C10.6 30.8 5 24.8 5 17.4V7.2L18 2.5Z" fill="var(--ink)" stroke="var(--border-strong)" stroke-width="1"/>
+          <path d="M12.2 12.2H16.2C18.5 12.2 20.1 13.7 20.1 16C20.1 18.3 18.5 19.8 16.2 19.8H12.2V12.2ZM14.4 14.1V17.9H16C17.2 17.9 17.9 17.1 17.9 16C17.9 14.9 17.2 14.1 16 14.1H14.4Z" fill="var(--bg)"/>
+          <path d="M21.4 20.2C21.4 18.7 22.6 17.7 24.2 17.7H24.6V19.6H24.2C23.6 19.6 23.3 19.9 23.3 20.4C23.3 21.1 24.9 21.3 24.9 23C24.9 24.3 23.8 25.3 22.2 25.3H19.4V23.4H22.1C22.7 23.4 23 23.2 23 22.8C23 22.1 21.4 21.9 21.4 20.2Z" fill="var(--accent)"/>
+        </svg>
+        <span class="brand-text">
+          <span class="brand-name">DS Digital Integrasi</span>
+          <span class="brand-sub">Software &amp; Systems</span>
         </span>
-        <span class="brand-text">DS Studio</span>
       </a>
 
-      <nav class="nav-links" aria-label="Navigasi utama">
-        <a href="#walkthrough">Alur</a>
-        <a href="#katalog">Transaksi</a>
-        <a href="#dial">Meja Siklus</a>
-        <a href="#simulator">Simulasi</a>
-        <a href="#blueprint">Denah Data</a>
+      <nav class="desktop-nav" aria-label="Primary Navigation">
+        <a href="#services" class="nav-link" data-i18n="nav.services">Layanan</a>
+        <a href="#work" class="nav-link" data-i18n="nav.work">Proyek</a>
+        <a href="#process" class="nav-link" data-i18n="nav.process">Proses</a>
+        <a href="#studio" class="nav-link" data-i18n="nav.studio">Perusahaan</a>
       </nav>
 
-      <div class="nav-actions">
-        <div class="balance-pill" id="navBalancePill" title="Status keseimbangan Neraca Saldo">
-          <span class="pulse-dot"></span>
-          <span id="navBalanceText" class="mono">Balanced</span>
+      <div class="header-actions">
+        <div class="lang-toggle" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn" data-lang-switch="id" aria-pressed="true">ID</button>
+          <button type="button" class="lang-btn" data-lang-switch="en" aria-pressed="false">EN</button>
         </div>
-        <button type="button" class="nav-btn-ghost" id="btnOpenImport">
-          <i data-lucide="upload"></i>
-          <span>Import Data</span>
+
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Ganti tema warna">
+          <i data-lucide="moon" id="themeIcon"></i>
         </button>
-        <button type="button" class="nav-btn-mobile" id="btnToggleMenu" aria-label="Buka menu">
-          <i data-lucide="menu"></i>
+
+        <a href="#contact" class="header-cta" data-i18n="nav.cta">
+          Konsultasi
+        </a>
+
+        <button type="button" class="icon-btn mobile-toggle" id="mobileToggle" aria-expanded="false" aria-controls="mobileMenu" aria-label="Buka menu navigasi">
+          <i data-lucide="menu" id="mobileIcon"></i>
         </button>
       </div>
-    </div>
-
-    <div class="mobile-nav" id="mobileNav" hidden>
-      <a href="#walkthrough">Alur Cerita</a>
-      <a href="#katalog">Transaksi &amp; CoA</a>
-      <a href="#dial">Meja Putar Siklus</a>
-      <a href="#simulator">What-If Simulator</a>
-      <a href="#blueprint">Denah &amp; Laporan</a>
-      <button type="button" class="mobile-import-btn" id="btnOpenImportMobile">
-        <i data-lucide="upload"></i> Import Excel / CSV
-      </button>
     </div>
   </header>
 
-  <main>
-
-    <!-- 1. HERO EDITORIAL -->
-    <section class="hero" id="hero" data-step="1" data-step-label="Beranda">
-      <div class="hero-ambient" aria-hidden="true"></div>
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <div class="status-chip">
-            <span class="pulse-dot"></span>
-            <span id="heroBadgeText" class="mono">Desember 2026 · NSSP Rp45.400.000 · Balanced</span>
-          </div>
-
-          <h1 class="hero-title">
-            <span class="word-top">DS Digital</span>
-            <span class="word-bottom">Studio</span>
-          </h1>
-
-          <p class="hero-lead" id="heroLead">
-            Siklus akuntansi perusahaan jasa dari 12 transaksi reguler dan 5 penyesuaian hingga Neraca Saldo Setelah Penutupan — dihitung otomatis, terbuka untuk simulasi langsung.
-          </p>
-
-          <div class="hero-cta-row">
-            <a href="#walkthrough" class="pill-btn pill-primary">
-              <span>Mulai Siklus</span>
-              <i data-lucide="arrow-right"></i>
-            </a>
-            <a href="#blueprint" class="pill-btn pill-outline-light">
-              <i data-lucide="layers"></i>
-              <span>Buka Laporan &amp; NSSP</span>
-            </a>
-          </div>
-        </div>
-
-        <div class="hero-visual">
-          <div class="emblem-stage" aria-hidden="true">
-            <svg class="hero-ring-svg" viewBox="0 0 420 420" fill="none">
-              <circle cx="210" cy="210" r="190" stroke="rgba(251,249,245,0.14)" stroke-width="1.5" stroke-dasharray="6 10" />
-              <circle cx="210" cy="210" r="154" stroke="rgba(255,107,74,0.45)" stroke-width="2" stroke-dasharray="18 14" />
-              <circle cx="210" cy="210" r="118" stroke="rgba(251,249,245,0.18)" stroke-width="1" />
-              <path d="M210 20 L210 42 M210 378 L210 400 M20 210 L42 210 M378 210 L400 210" stroke="rgba(251,249,245,0.35)" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-            <div class="hero-core-card">
-              <div class="core-card-top">
-                <span class="core-tag">Ikhtisar Akhir</span>
-                <i data-lucide="check-circle-2"></i>
-              </div>
-              <div class="core-value mono" id="heroKpiNssp">Rp45.400.000</div>
-              <div class="core-sub">Total NSSP (Debit = Kredit)</div>
-              <div class="core-divider"></div>
-              <div class="core-mini-grid">
-                <div>
-                  <span class="core-mini-label">Pendapatan</span>
-                  <strong class="mono" id="heroKpiRevenue">Rp17,0 jt</strong>
-                </div>
-                <div>
-                  <span class="core-mini-label">Laba Bersih</span>
-                  <strong class="mono" id="heroKpiNet">Rp11,15 jt</strong>
-                </div>
-                <div>
-                  <span class="core-mini-label">Total Neraca</span>
-                  <strong class="mono" id="heroKpiAssets">Rp45,15 jt</strong>
-                </div>
-                <div>
-                  <span class="core-mini-label">Selisih</span>
-                  <strong class="mono accent-emerald">Rp0</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+  <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+    <nav class="mobile-menu__links" aria-label="Mobile Navigation">
+      <a href="#services" class="mobile-menu__link">
+        <span data-i18n="nav.services">Layanan</span>
+        <span class="mono">01</span>
+      </a>
+      <a href="#work" class="mobile-menu__link">
+        <span data-i18n="nav.work">Proyek</span>
+        <span class="mono">02</span>
+      </a>
+      <a href="#process" class="mobile-menu__link">
+        <span data-i18n="nav.process">Proses</span>
+        <span class="mono">03</span>
+      </a>
+      <a href="#studio" class="mobile-menu__link">
+        <span data-i18n="nav.studio">Perusahaan</span>
+        <span class="mono">04</span>
+      </a>
+      <a href="#contact" class="mobile-menu__link">
+        <span data-i18n="nav.contact">Kontak</span>
+        <span class="mono">05</span>
+      </a>
+    </nav>
+    <div class="mobile-menu__footer">
+      <a href="#contact" class="btn btn-primary" data-i18n="nav.ctaLong">Mulai Diskusi Proyek</a>
+      <div class="mobile-menu__meta">
+        dsdigitalintegrasi.my.id<br>
+        Pontianak, Kalimantan Barat · WIB (UTC+7)
       </div>
-    </section>
-
-    <!-- 2. STICKY SCROLL WALKTHROUGH & PORTAL LAPTOP -->
-    <section class="walkthrough-wrap" id="walkthrough" data-step="2" data-step-label="Alur Studio">
-      <div class="walkthrough-sticky" id="wtStage">
-        <div class="wt-scenes" id="wtSceneStack" aria-hidden="true"></div>
-
-        <div class="wt-portal-layer" id="wtPortalFrame" aria-hidden="true">
-          <div class="laptop-shell">
-            <div class="laptop-cam"></div>
-            <div class="laptop-screen">
-              <div class="laptop-screen-ui">
-                <span class="screen-badge">DS Digital Studio · Portal Data</span>
-                <strong class="screen-title">12 Transaksi &amp; 5 AJP Siap Diproses</strong>
-                <div class="screen-bars">
-                  <span></span><span></span><span></span>
-                </div>
-              </div>
-            </div>
-            <div class="laptop-base"></div>
-          </div>
-        </div>
-
-        <div class="wt-overlay">
-          <div class="wt-top-bar">
-            <span class="wt-pill mono" id="wtCounter">01 / 04</span>
-            <div class="wt-progress-track" aria-hidden="true">
-              <div class="wt-progress-fill" id="wtProgressBar"></div>
-            </div>
-          </div>
-
-          <div class="wt-bottom-bar">
-            <div class="wt-caption-card">
-              <span class="wt-eyebrow" id="wtLabel">Tahap 01</span>
-              <h2 class="wt-title" id="wtTitle">Brief &amp; Bukti Transaksi</h2>
-              <p class="wt-caption" id="wtCaption">Setiap transaksi klien didokumentasikan sebelum dijurnal.</p>
-            </div>
-            <a href="#katalog" class="pill-btn pill-glass-light">
-              <span>Langsung ke Jurnal</span>
-              <i data-lucide="arrow-right"></i>
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. KATALOG TRANSAKSI & COA -->
-    <section class="catalog-section" id="katalog" data-step="3" data-step-label="Transaksi">
-      <div class="container">
-        <div class="section-head-split">
-          <div>
-            <span class="eyebrow eyebrow-blue">Bukti &amp; Bagan Akun</span>
-            <h2 class="section-title">Semua transaksi.</h2>
-            <p class="section-desc">
-              Pilih kategori untuk memfilter bukti reguler dan penyesuaian. Klik kartu mana pun untuk melihat pasangan Debit–Kredit serta dampaknya pada persamaan akuntansi.
-            </p>
-          </div>
-
-          <div class="segmented-toggle" role="tablist" aria-label="Mode tampilan katalog">
-            <button type="button" class="seg-btn active" id="modeTxBtn" role="tab" aria-selected="true">
-              <i data-lucide="receipt"></i> Transaksi (<span id="catalogCount">17</span>)
-            </button>
-            <button type="button" class="seg-btn" id="modeCoaBtn" role="tab" aria-selected="false">
-              <i data-lucide="book-open"></i> Bagan Akun (18)
-            </button>
-          </div>
-        </div>
-
-        <div class="filter-bar" id="filterPills" role="group" aria-label="Filter kategori"></div>
-
-        <div class="catalog-grid" id="catalogGrid"></div>
-      </div>
-    </section>
-
-    <!-- 4. MEJA PUTAR SIKLUS (MORPHING BACKGROUND + RADIAL DIAL) -->
-    <section class="dial-section" id="dial" data-step="4" data-step-label="Meja Siklus">
-      <div class="container dial-header">
-        <span class="eyebrow eyebrow-light" id="dialEyebrow">Tahap 1 dari 6</span>
-        <h2 class="dial-title" id="dialTitle">Jurnal Umum</h2>
-        <p class="dial-desc" id="dialDesc">Mencatat seluruh bukti transaksi reguler ke sisi Debit dan Kredit secara kronologis.</p>
-        <div class="dial-metrics" id="dialMetrics"></div>
-      </div>
-
-      <div class="dial-stage">
-        <div class="dial-wheel-mask">
-          <div class="dial-wheel" id="dialWheel" role="listbox" aria-label="Tahapan siklus akuntansi"></div>
-        </div>
-
-        <div class="dial-controls">
-          <button type="button" class="dial-arrow" id="dialBtnPrev" aria-label="Tahap sebelumnya">
-            <i data-lucide="chevron-left"></i>
-          </button>
-          <button type="button" class="dial-cta" id="dialCtaBtn">
-            <i data-lucide="arrow-up-right"></i>
-            <span id="dialCtaText">Buka Jurnal Umum</span>
-          </button>
-          <button type="button" class="dial-arrow" id="dialBtnNext" aria-label="Tahap berikutnya">
-            <i data-lucide="chevron-right"></i>
-          </button>
-        </div>
-        <div class="dial-hint mono" id="dialStepIndicator">1 / 6 · Gunakan tombol panah untuk memutar</div>
-      </div>
-    </section>
-
-    <!-- 5. WHAT-IF SIMULATOR LIVE -->
-    <section class="sim-section" id="simulator" data-step="5" data-step-label="Simulasi">
-      <div class="container sim-grid">
-        <div class="sim-visual">
-          <div class="sim-gauge-card">
-            <svg id="simDonutSvg" viewBox="0 0 320 320" class="sim-donut-svg" aria-label="Grafik komposisi keuangan">
-              <circle cx="160" cy="160" r="118" fill="none" stroke="#E5DEC9" stroke-width="26"></circle>
-            </svg>
-            <div class="sim-donut-center">
-              <span class="sim-center-label" id="simCenterLabel">Laba Bersih</span>
-              <strong class="sim-center-val mono" id="simCenterVal">Rp11.150.000</strong>
-              <span class="sim-center-delta mono" id="simCenterDelta">Sesuai data awal</span>
-            </div>
-          </div>
-          <div class="sim-legend">
-            <span><i class="lg-dot dot-navy"></i> Aset Bersih</span>
-            <span><i class="lg-dot dot-teal"></i> Laba Bersih</span>
-            <span><i class="lg-dot dot-coral"></i> Total Beban</span>
-            <span><i class="lg-dot dot-amber"></i> Liabilitas</span>
-          </div>
-        </div>
-
-        <div class="sim-controls">
-          <span class="eyebrow eyebrow-coral">Simulasi Tanya-Jawab</span>
-          <h2 class="section-title">Ubah asumsi, langsung balance.</h2>
-          <p class="section-desc">
-            Uji skenario langsung saat sesi tanya-jawab. Setiap perubahan otomatis mencatat akun lawannya (Kas, Sewa, atau Perlengkapan) agar Debit dan Kredit tetap seimbang.
-          </p>
-
-          <div class="sim-chips" id="simChips" role="group" aria-label="Pilih akun simulasi"></div>
-
-          <div class="sim-slider-box">
-            <div class="sim-slider-top">
-              <span id="simActiveName" class="sim-active-name">Pendapatan Jasa</span>
-              <span class="mono sim-delta-tag" id="simReadoutDelta">+Rp0 dari awal</span>
-            </div>
-            <div class="sim-readout mono" id="simReadout">Rp17.000.000</div>
-            <input type="range" id="simSlider" class="custom-range" min="-5000000" max="15000000" step="500000" value="0" aria-label="Geser perubahan nominal simulasi" />
-            <div class="sim-range-labels mono">
-              <span id="simSliderMin">Rp12.000.000</span>
-              <span id="simSliderMax">Rp32.000.000</span>
-            </div>
-            <p class="sim-hint" id="simHint">Penyesuaian berpasangan otomatis dengan akun Kas (1110).</p>
-          </div>
-
-          <div class="sim-kpi-grid" id="simKpiGrid"></div>
-
-          <div class="sim-action-row">
-            <button type="button" class="pill-btn pill-coral" id="simApplyBtn">
-              <i data-lucide="check"></i>
-              <span>Terapkan ke Semua Laporan</span>
-            </button>
-            <button type="button" class="pill-btn pill-outline-dark" id="simResetBtn">
-              <i data-lucide="rotate-ccw"></i>
-              <span>Reset Awal</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 6. BLUEPRINT DENAH ALIRAN AKUNTANSI 2D + INSPEKTOR TABEL -->
-    <section class="blueprint-section" id="blueprint" data-step="6" data-step-label="Denah Data">
-      <div class="container">
-        <div class="blueprint-head">
-          <span class="eyebrow eyebrow-blue">Peta Interaktif &amp; Laporan Asli</span>
-          <h2 class="section-title">Mau cek tahap mana?</h2>
-          <p class="section-desc">
-            Klik ruangan pada denah di bawah untuk menyalakan jalur aliran dana sekaligus membuka tabel perhitungan aslinya.
-          </p>
-        </div>
-
-        <div class="blueprint-card">
-          <div class="blueprint-toolbar">
-            <span class="mono bp-code">BLUEPRINT · ALUR SIKLUS DS-2026</span>
-            <span class="mono bp-status" id="bpStatusPill">Debit = Kredit · Selisih Rp0</span>
-          </div>
-          <div class="blueprint-svg-wrap">
-            <svg id="floorplanSvg" viewBox="0 0 1000 320" class="floorplan-svg" role="img" aria-label="Denah interaktif aliran siklus akuntansi"></svg>
-          </div>
-        </div>
-
-        <div class="inspector-card" id="inspectorCard">
-          <div class="inspector-head">
-            <div>
-              <span class="inspector-tag mono" id="inspectorRoomTag">TAHAP 02</span>
-              <h3 class="inspector-title" id="inspectorTitle">Jurnal Umum</h3>
-              <p class="inspector-desc" id="inspectorDesc"></p>
-            </div>
-            <div class="inspector-actions" id="inspectorHeaderActions"></div>
-          </div>
-          <div class="inspector-body" id="inspectorBody"></div>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Scalloped SVG Divider -->
-  <div class="footer-wave" aria-hidden="true">
-    <svg viewBox="0 0 1440 80" preserveAspectRatio="none">
-      <path d="M0,40 Q90,0 180,40 T360,40 T540,40 T720,40 T900,40 T1080,40 T1260,40 T1440,40 L1440,80 L0,80 Z" fill="#1B2A4A"></path>
-    </svg>
+    </div>
   </div>
 
-  <!-- 7. EDITORIAL FOOTER -->
-  <footer class="site-footer" id="penutup">
-    <div class="container">
-      <div class="footer-top-grid">
+  <main id="main-content">
+    <!-- Hero -->
+    <section class="hero" id="top">
+      <div class="container hero-grid">
         <div>
-          <span class="eyebrow eyebrow-light">Validasi Akhir Periode</span>
-          <h2 class="footer-title">Semua balance?</h2>
-          <p class="footer-desc">
-            Seluruh angka dari Jurnal Umum hingga Neraca Saldo Setelah Penutupan terhitung langsung dari satu sumber data terpusat.
+          <div class="hero-eyebrow">
+            <span class="hero-eyebrow__rule" aria-hidden="true"></span>
+            <span data-i18n="hero.eyebrow">DS Digital Integrasi · Pontianak, Indonesia</span>
+          </div>
+
+          <h1 class="hero-title" data-i18n="hero.title">
+            Membangun perangkat lunak yang bekerja tenang di balik skala bisnis.
+          </h1>
+
+          <p class="hero-lead" data-i18n="hero.lead">
+            Kami merancang dan mengembangkan aplikasi web, platform perdagangan digital, sistem evaluasi berbasis komputer, serta integrasi API transaksi dengan arsitektur bersih dan performa yang terukur.
           </p>
-          <div class="footer-pills">
-            <span class="footer-badge mono" id="footerNsspPill">NSSP Rp45.400.000 · Balanced</span>
-            <button type="button" class="pill-btn pill-coral" id="btnDownloadCsv">
-              <i data-lucide="download"></i>
-              <span>Template CSV / Excel</span>
-            </button>
-            <button type="button" class="pill-btn pill-outline-light" id="btnPrintSummary">
-              <i data-lucide="printer"></i>
-              <span>Cetak / PDF</span>
-            </button>
-            <button type="button" class="pill-btn pill-outline-light" id="btnResetAll">
-              <i data-lucide="refresh-cw"></i>
-              <span>Reset Data</span>
-            </button>
+
+          <div class="hero-actions">
+            <a href="#contact" class="btn btn-primary">
+              <span data-i18n="hero.ctaPrimary">Jadwalkan Diskusi</span>
+              <i data-lucide="arrow-up-right"></i>
+            </a>
+            <a href="#work" class="btn btn-secondary">
+              <span data-i18n="hero.ctaSecondary">Lihat Studi Kasus</span>
+            </a>
           </div>
         </div>
 
-        <div class="team-card">
-          <div class="team-card-head">
-            <span class="mono">TIM PROYEK · DESEMBER 2026</span>
-            <span class="mono" id="footerCourse">Pengantar Akuntansi</span>
+        <aside class="studio-spec reveal" aria-label="Company Specifications">
+          <div class="studio-spec__head">
+            <span data-i18n="spec.head">Profil Operasional</span>
+            <span id="wibClock" class="mono">--:-- WIB</span>
           </div>
-          <div class="team-grid" id="footerTeamGrid"></div>
+
+          <div class="studio-spec__rows">
+            <div class="spec-row">
+              <span class="spec-key" data-i18n="spec.k1">Fokus</span>
+              <span class="spec-val" data-i18n="spec.v1">Custom Software, Web App, Commerce &amp; API Integration</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key" data-i18n="spec.k2">Arsitektur</span>
+              <span class="spec-val">Next.js · React · PHP · Laravel · Prisma · SQL</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key" data-i18n="spec.k3">Basis</span>
+              <span class="spec-val" data-i18n="spec.v3">Pontianak, Kalimantan Barat (Asia/Jakarta)</span>
+            </div>
+            <div class="spec-row">
+              <span class="spec-key" data-i18n="spec.k4">Domain</span>
+              <span class="spec-val mono" style="font-size: 12.5px;">dsdigitalintegrasi.my.id</span>
+            </div>
+          </div>
+
+          <div class="spec-metrics">
+            <div>
+              <div class="metric-num mono">04</div>
+              <div class="metric-label" data-i18n="spec.m1">Produk &amp; Sistem Inti</div>
+            </div>
+            <div>
+              <div class="metric-num mono">ID/EN</div>
+              <div class="metric-label" data-i18n="spec.m2">Dukungan Bilingual</div>
+            </div>
+            <div>
+              <div class="metric-num mono">H2H</div>
+              <div class="metric-label" data-i18n="spec.m3">Kesiapan Integrasi API</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Services Bento Grid -->
+    <section class="section-band" id="services">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-index" data-i18n="services.index">01 / Kapabilitas</span>
+            <h2 class="section-title" data-i18n="services.title">Layanan rekayasa dari spesifikasi hingga produksi.</h2>
+          </div>
+          <p class="section-desc" data-i18n="services.desc">
+            Setiap keputusan teknis—mulai dari skema basis data, antarmuka pengguna, hingga jalur deployment—disesuaikan dengan kebutuhan operasional nyata, bukan template instan.
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="bento-card span-7 reveal">
+            <div class="bento-top">
+              <div class="bento-icon" aria-hidden="true"><i data-lucide="code"></i></div>
+              <span class="bento-code">SVC-01</span>
+            </div>
+            <div>
+              <h3 class="bento-title" data-i18n="svc1.title">Pengembangan Aplikasi Web &amp; Produk Kustom</h3>
+              <p class="bento-copy" data-i18n="svc1.copy">
+                Pembangunan aplikasi web full-stack responsif untuk profil perusahaan, portal layanan pelanggan, hingga perangkat lunak internal dengan struktur kode modular dan mudah dirawat jangka panjang.
+              </p>
+            </div>
+            <div class="bento-tags">
+              <span class="tag">Next.js</span>
+              <span class="tag">React</span>
+              <span class="tag">Laravel</span>
+              <span class="tag">PHP Native MVC</span>
+              <span class="tag">TypeScript</span>
+            </div>
+          </article>
+
+          <article class="bento-card span-5 reveal">
+            <div class="bento-top">
+              <div class="bento-icon" aria-hidden="true"><i data-lucide="store"></i></div>
+              <span class="bento-code">SVC-02</span>
+            </div>
+            <div>
+              <h3 class="bento-title" data-i18n="svc2.title">Commerce Digital &amp; Platform PPOB</h3>
+              <p class="bento-copy" data-i18n="svc2.copy">
+                Arsitektur toko digital untuk produk prabayar, top-up game, dan voucher dengan manajemen katalog, alur checkout cepat, serta pencatatan status transaksi terstruktur.
+              </p>
+            </div>
+            <div class="bento-tags">
+              <span class="tag">Prisma</span>
+              <span class="tag">Order Flow</span>
+              <span class="tag">Webhook</span>
+              <span class="tag">Inventory</span>
+            </div>
+          </article>
+
+          <article class="bento-card span-5 reveal">
+            <div class="bento-top">
+              <div class="bento-icon" aria-hidden="true"><i data-lucide="workflow"></i></div>
+              <span class="bento-code">SVC-03</span>
+            </div>
+            <div>
+              <h3 class="bento-title" data-i18n="svc3.title">Integrasi API &amp; Routing Pembayaran</h3>
+              <p class="bento-copy" data-i18n="svc3.copy">
+                Penghubungan sistem ke penyedia Host-to-Host (H2H), payment gateway, layanan notifikasi, serta validasi callback agar setiap transaksi tercatat akurat dan aman.
+              </p>
+            </div>
+            <div class="bento-tags">
+              <span class="tag">REST API</span>
+              <span class="tag">H2H Gateway</span>
+              <span class="tag">Security</span>
+              <span class="tag">Reconciliation</span>
+            </div>
+          </article>
+
+          <article class="bento-card span-7 reveal">
+            <div class="bento-top">
+              <div class="bento-icon" aria-hidden="true"><i data-lucide="database"></i></div>
+              <span class="bento-code">SVC-04</span>
+            </div>
+            <div>
+              <h3 class="bento-title" data-i18n="svc4.title">Sistem Manajemen, CBT &amp; Otomasi Akuntansi</h3>
+              <p class="bento-copy" data-i18n="svc4.copy">
+                Perancangan platform evaluasi berbasis komputer (CBT), dasbor akademik, serta mesin komputasi pelaporan keuangan terotomasi untuk memangkas proses manual yang rawan selisih.
+              </p>
+            </div>
+            <div class="bento-tags">
+              <span class="tag">MySQL</span>
+              <span class="tag">PostgreSQL</span>
+              <span class="tag">CBT Engine</span>
+              <span class="tag">Reporting</span>
+              <span class="tag">RBAC</span>
+            </div>
+          </article>
+
+          <article class="bento-card span-12 reveal">
+            <div class="bento-wide">
+              <div>
+                <span class="bento-code" style="display:block;margin-bottom:10px;">SVC-05</span>
+                <h3 class="bento-title" data-i18n="svc5.title">Sistem Antarmuka, Responsivitas &amp; Pemeliharaan</h3>
+                <p class="bento-copy" data-i18n="svc5.copy">
+                  Audit UI/UX, penyusunan komponen adaptif untuk mode terang dan gelap, optimasi performa perangkat seluler, serta pendampingan teknis pascarilis.
+                </p>
+              </div>
+              <div class="bento-pillars">
+                <div class="pillar-item">
+                  <strong data-i18n="p1.t">Aksesibilitas &amp; Kontras</strong>
+                  <span data-i18n="p1.d">Hierarki tipografi jelas, navigasi keyboard, dan rasio kontras nyaman di layar terang maupun gelap.</span>
+                </div>
+                <div class="pillar-item">
+                  <strong data-i18n="p2.t">Mobile-First Delivery</strong>
+                  <span data-i18n="p2.d">Tata letak elastis tanpa overflow pada layar smartphone kecil hingga monitor desktop lebar.</span>
+                </div>
+                <div class="pillar-item">
+                  <strong data-i18n="p3.t">Deployment Terkendali</strong>
+                  <span data-i18n="p3.d">Rilis terstruktur pada cPanel, Vercel, atau Netlify lengkap dengan dokumentasi konfigurasi dasar.</span>
+                </div>
+              </div>
+            </div>
+          </article>
         </div>
       </div>
+    </section>
 
-      <div class="footer-wordmark" aria-hidden="true">
-        <span>DS</span>
-        <span class="wm-emblem"><i data-lucide="scale"></i></span>
-        <span>Studio</span>
+    <!-- Selected Work -->
+    <section class="section-band section-band--subtle" id="work">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-index" data-i18n="work.index">02 / Portofolio Pilihan</span>
+            <h2 class="section-title" data-i18n="work.title">Empat sistem inti yang kami bangun dan kembangkan.</h2>
+          </div>
+          <p class="section-desc" data-i18n="work.desc">
+            Klik setiap proyek untuk membuka ringkasan arsitektur, keputusan teknis, serta cakupan implementasi secara rinci.
+          </p>
+        </div>
+
+        <div class="filter-bar reveal" role="group" aria-label="Filter proyek">
+          <button type="button" class="filter-btn" data-filter="all" aria-pressed="true" data-i18n="filter.all">Semua (4)</button>
+          <button type="button" class="filter-btn" data-filter="commerce" aria-pressed="false" data-i18n="filter.commerce">Commerce &amp; Pembayaran (2)</button>
+          <button type="button" class="filter-btn" data-filter="systems" aria-pressed="false" data-i18n="filter.systems">Sistem &amp; Komputasi (2)</button>
+        </div>
+
+        <div class="projects-grid">
+          <!-- Project 1: DannShop Digital -->
+          <button type="button" class="project-card reveal" data-category="commerce" data-project-id="dannshop">
+            <div class="project-visual" aria-hidden="true">
+              <div class="ui-frame">
+                <div class="ui-chrome">
+                  <div class="ui-dots"><span></span><span></span><span></span></div>
+                  <span>dannshop.digital / console</span>
+                </div>
+                <div class="ui-body preview-commerce">
+                  <div class="preview-tile">
+                    <span class="preview-tile__label">Catalog</span>
+                    <span class="preview-tile__val mono">PPOB &amp; Game</span>
+                  </div>
+                  <div class="preview-tile">
+                    <span class="preview-tile__label">Routing</span>
+                    <span class="preview-tile__val mono">H2H API</span>
+                  </div>
+                  <div class="preview-tile">
+                    <span class="preview-tile__label">Stack</span>
+                    <span class="preview-tile__val mono">Next.js</span>
+                  </div>
+                  <div class="preview-bars">
+                    <div class="preview-bar" style="height: 36%;"></div>
+                    <div class="preview-bar" style="height: 54%;"></div>
+                    <div class="preview-bar" style="height: 44%;"></div>
+                    <div class="preview-bar" style="height: 70%;"></div>
+                    <div class="preview-bar" style="height: 62%;"></div>
+                    <div class="preview-bar preview-bar--hi" style="height: 92%;"></div>
+                    <div class="preview-bar" style="height: 76%;"></div>
+                    <div class="preview-bar preview-bar--hi" style="height: 86%;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="project-body">
+              <div class="project-meta">
+                <span>PRJ-01 · DIGITAL COMMERCE</span>
+                <span class="status-label" data-i18n="status.live">Produksi</span>
+              </div>
+              <h3 class="project-title">DannShop Digital</h3>
+              <p class="project-summary" data-i18n="prj.dannshop.summary">
+                Platform perdagangan digital skalabel untuk produk prabayar, top-up game, dan layanan PPOB dengan alur pemesanan cepat serta sinkronisasi katalog otomatis.
+              </p>
+              <div class="project-foot">
+                <span class="project-stack">Next.js · React · Prisma</span>
+                <span class="project-link"><span data-i18n="work.open">Detail</span> <i data-lucide="arrow-up-right"></i></span>
+              </div>
+            </div>
+          </button>
+
+          <!-- Project 2: Orbit ASN -->
+          <button type="button" class="project-card reveal" data-category="systems" data-project-id="orbit">
+            <div class="project-visual" aria-hidden="true">
+              <div class="ui-frame">
+                <div class="ui-chrome">
+                  <div class="ui-dots"><span></span><span></span><span></span></div>
+                  <span>orbit-asn / cbt-session</span>
+                </div>
+                <div class="ui-body preview-cbt">
+                  <div class="cbt-q">
+                    <div class="sk-line sk-line--strong" style="width: 48%;"></div>
+                    <div class="sk-line" style="width: 96%;"></div>
+                    <div class="sk-line" style="width: 82%;"></div>
+                    <div class="cbt-opt"><span class="cbt-dot"></span><span class="sk-line" style="width: 65%;"></span></div>
+                    <div class="cbt-opt cbt-opt--active"><span class="cbt-dot"></span><span class="sk-line" style="width: 74%;"></span></div>
+                    <div class="cbt-opt"><span class="cbt-dot"></span><span class="sk-line" style="width: 58%;"></span></div>
+                  </div>
+                  <div class="cbt-grid">
+                    <span class="cbt-cell cbt-cell--done"></span>
+                    <span class="cbt-cell cbt-cell--done"></span>
+                    <span class="cbt-cell cbt-cell--done"></span>
+                    <span class="cbt-cell cbt-cell--done"></span>
+                    <span class="cbt-cell cbt-cell--done"></span>
+                    <span class="cbt-cell cbt-cell--cur"></span>
+                    <span class="cbt-cell"></span>
+                    <span class="cbt-cell"></span>
+                    <span class="cbt-cell"></span>
+                    <span class="cbt-cell"></span>
+                    <span class="cbt-cell"></span>
+                    <span class="cbt-cell"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="project-body">
+              <div class="project-meta">
+                <span>PRJ-02 · EDTECH &amp; CBT</span>
+                <span class="status-label" data-i18n="status.live">Produksi</span>
+              </div>
+              <h3 class="project-title">Orbit ASN</h3>
+              <p class="project-summary" data-i18n="prj.orbit.summary">
+                Platform ujian dan latihan berbasis komputer (CBT) yang dirancang untuk simulasi seleksi yang stabil, terstruktur, dan aman pada perangkat desktop maupun mobile.
+              </p>
+              <div class="project-foot">
+                <span class="project-stack">PHP Native · MySQL · JS</span>
+                <span class="project-link"><span data-i18n="work.open">Detail</span> <i data-lucide="arrow-up-right"></i></span>
+              </div>
+            </div>
+          </button>
+
+          <!-- Project 3: IACS -->
+          <button type="button" class="project-card reveal" data-category="systems" data-project-id="iacs">
+            <div class="project-visual" aria-hidden="true">
+              <div class="ui-frame">
+                <div class="ui-chrome">
+                  <div class="ui-dots"><span></span><span></span><span></span></div>
+                  <span>iacs / ledger-engine</span>
+                </div>
+                <div class="ui-body preview-iacs">
+                  <div class="sk-line sk-line--strong" style="width: 34%;"></div>
+                  <div class="ledger-table">
+                    <div class="ledger-row ledger-row--head">
+                      <span>Account / Module</span>
+                      <span>Status</span>
+                      <span class="ledger-num">Validation</span>
+                    </div>
+                    <div class="ledger-row">
+                      <span>General Ledger</span>
+                      <span>Automated</span>
+                      <span class="ledger-num">Balanced</span>
+                    </div>
+                    <div class="ledger-row">
+                      <span>Financial Ratios</span>
+                      <span>Computed</span>
+                      <span class="ledger-num">Verified</span>
+                    </div>
+                    <div class="ledger-row">
+                      <span>Period Summary</span>
+                      <span>Exportable</span>
+                      <span class="ledger-num">Synced</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="project-body">
+              <div class="project-meta">
+                <span>PRJ-03 · ACCOUNTING ENGINE</span>
+                <span class="status-label" data-i18n="status.active">Aktif</span>
+              </div>
+              <h3 class="project-title">IACS</h3>
+              <p class="project-summary" data-i18n="prj.iacs.summary">
+                Integrated Accounting Computation System — mesin komputasi akuntansi dan pelaporan keuangan berbasis otomasi spreadsheet untuk analisis rasio dan rekonsiliasi terstruktur.
+              </p>
+              <div class="project-foot">
+                <span class="project-stack">Automation · Spreadsheet Engine</span>
+                <span class="project-link"><span data-i18n="work.open">Detail</span> <i data-lucide="arrow-up-right"></i></span>
+              </div>
+            </div>
+          </button>
+
+          <!-- Project 4: DS.Pay -->
+          <button type="button" class="project-card reveal" data-category="commerce" data-project-id="dspay">
+            <div class="project-visual" aria-hidden="true">
+              <div class="ui-frame">
+                <div class="ui-chrome">
+                  <div class="ui-dots"><span></span><span></span><span></span></div>
+                  <span>ds.pay / routing-architecture</span>
+                </div>
+                <div class="ui-body preview-pay">
+                  <div class="pay-node">
+                    <span class="pay-node__code">Client</span>
+                    <span class="pay-node__name">Merchant API</span>
+                  </div>
+                  <div class="pay-link"></div>
+                  <div class="pay-node pay-node--center">
+                    <span class="pay-node__code">Core</span>
+                    <span class="pay-node__name">DS.Pay Hub</span>
+                  </div>
+                  <div class="pay-link"></div>
+                  <div class="pay-node">
+                    <span class="pay-node__code">Provider</span>
+                    <span class="pay-node__name">H2H Rail</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="project-body">
+              <div class="project-meta">
+                <span>PRJ-04 · PAYMENT ECOSYSTEM</span>
+                <span class="status-label status-label--neutral" data-i18n="status.concept">Arsitektur</span>
+              </div>
+              <h3 class="project-title">DS.Pay</h3>
+              <p class="project-summary" data-i18n="prj.dspay.summary">
+                Konsep ekosistem routing pembayaran digital yang berfokus pada orkestrasi integrasi API, keandalan callback transaksi, dan keamanan pertukaran data antar layanan.
+              </p>
+              <div class="project-foot">
+                <span class="project-stack">API Architecture · Security</span>
+                <span class="project-link"><span data-i18n="work.open">Detail</span> <i data-lucide="arrow-up-right"></i></span>
+              </div>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Engineering Process -->
+    <section class="section-band" id="process">
+      <div class="container">
+        <div class="section-head reveal">
+          <div>
+            <span class="section-index" data-i18n="proc.index">03 / Metodologi Kerja</span>
+            <h2 class="section-title" data-i18n="proc.title">Alur kerja ringkas tanpa birokrasi berlapis.</h2>
+          </div>
+          <p class="section-desc" data-i18n="proc.desc">
+            Komunikasi langsung dengan pengembang yang menulis arsitektur dan kode Anda sehingga keputusan teknis berjalan cepat dan transparan.
+          </p>
+        </div>
+
+        <div class="process-grid reveal">
+          <div class="process-step">
+            <span class="process-num">01</span>
+            <div>
+              <h3 data-i18n="proc1.t">Pemetaan Masalah</h3>
+              <p data-i18n="proc1.d">Mengaudit alur bisnis, batas anggaran, integrasi pihak ketiga, dan target pengguna sebelum baris kode pertama ditulis.</p>
+            </div>
+            <span class="process-output" data-i18n="proc1.o">Output: Spesifikasi &amp; ruang lingkup</span>
+          </div>
+
+          <div class="process-step">
+            <span class="process-num">02</span>
+            <div>
+              <h3 data-i18n="proc2.t">Arsitektur &amp; UI</h3>
+              <p data-i18n="proc2.d">Menyusun skema basis data, kontrak API, serta sistem antarmuka adaptif yang konsisten di mobile dan desktop.</p>
+            </div>
+            <span class="process-output" data-i18n="proc2.o">Output: Struktur data &amp; prototipe</span>
+          </div>
+
+          <div class="process-step">
+            <span class="process-num">03</span>
+            <div>
+              <h3 data-i18n="proc3.t">Rekayasa &amp; Uji</h3>
+              <p data-i18n="proc3.d">Implementasi bertahap dengan validasi input ketat, pengujian responsivitas lintas layar, dan pemeriksaan alur transaksi.</p>
+            </div>
+            <span class="process-output" data-i18n="proc3.o">Output: Build staging siap uji</span>
+          </div>
+
+          <div class="process-step">
+            <span class="process-num">04</span>
+            <div>
+              <h3 data-i18n="proc4.t">Rilis &amp; Serah Terima</h3>
+              <p data-i18n="proc4.d">Konfigurasi domain, deployment produksi ke server pilihan Anda, dokumentasi pemakaian, serta opsi pemeliharaan.</p>
+            </div>
+            <span class="process-output" data-i18n="proc4.o">Output: Aplikasi produksi &amp; panduan</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Studio & FAQ -->
+    <section class="section-band section-band--subtle" id="studio">
+      <div class="container studio-layout">
+        <div class="reveal">
+          <span class="section-index" data-i18n="studio.index">04 / Tentang Perusahaan</span>
+          <h2 class="section-title" style="margin-bottom: 20px;" data-i18n="studio.title">Dibangun untuk kejelasan, kecepatan, dan umur panjang sistem.</h2>
+          <p class="studio-prose" data-i18n="studio.p1">
+            DS Digital Integrasi adalah perusahaan pengembangan perangkat lunak yang berfokus pada solusi digital terintegrasi—mulai dari situs korporasi, aplikasi web kustom, platform commerce produk digital, hingga sistem evaluasi dan komputasi keuangan.
+          </p>
+          <p class="studio-prose" data-i18n="studio.p2">
+            Kami beroperasi dari Pontianak, Indonesia (WIB) dan melayani klien lokal maupun jarak jauh dengan pendekatan kolaboratif yang terukur.
+          </p>
+
+          <dl class="data-list">
+            <div class="data-item">
+              <dt data-i18n="studio.k1">Nama Entitas</dt>
+              <dd>DS Digital Integrasi</dd>
+            </div>
+            <div class="data-item">
+              <dt data-i18n="studio.k2">Lokasi</dt>
+              <dd data-i18n="studio.v2">Pontianak, Kalimantan Barat, Indonesia</dd>
+            </div>
+            <div class="data-item">
+              <dt data-i18n="studio.k3">Zona Waktu</dt>
+              <dd>Asia/Jakarta (WIB · UTC+7)</dd>
+            </div>
+            <div class="data-item">
+              <dt data-i18n="studio.k4">Bahasa Kerja</dt>
+              <dd data-i18n="studio.v4">Bahasa Indonesia &amp; English</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="reveal">
+          <span class="section-index" data-i18n="faq.index">Tanya Jawab Teknis</span>
+          <div class="faq-list">
+            <div class="faq-item is-open">
+              <button type="button" class="faq-trigger" aria-expanded="true">
+                <span data-i18n="faq1.q">Jenis proyek apa saja yang biasa ditangani?</span>
+                <i data-lucide="chevron-down"></i>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel__inner">
+                  <p data-i18n="faq1.a">Kami menangani website perusahaan modern, aplikasi web kustom (portal layanan, sistem manajemen, CBT), platform top-up/PPOB dan perdagangan digital, serta integrasi API pihak ketiga.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span data-i18n="faq2.q">Apakah hosting dan domain harus kami siapkan sendiri?</span>
+                <i data-lucide="chevron-down"></i>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel__inner">
+                  <p data-i18n="faq2.a">Anda dapat menggunakan infrastruktur sendiri (cPanel, VPS, Vercel, atau Netlify) agar kepemilikan penuh tetap di tangan Anda. Kami juga dapat membantu konfigurasi awal dari nol hingga online.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span data-i18n="faq3.q">Bagaimana estimasi waktu dan biaya ditentukan?</span>
+                <i data-lucide="chevron-down"></i>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel__inner">
+                  <p data-i18n="faq3.a">Estimasi ditentukan setelah kami memetakan ruang lingkup fitur, kompleksitas integrasi API, dan kebutuhan desain. Setelah itu Anda akan menerima penawaran bertahap yang transparan tanpa biaya tersembunyi.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="faq-item">
+              <button type="button" class="faq-trigger" aria-expanded="false">
+                <span data-i18n="faq4.q">Apakah tersedia dukungan setelah aplikasi diluncurkan?</span>
+                <i data-lucide="chevron-down"></i>
+              </button>
+              <div class="faq-panel">
+                <div class="faq-panel__inner">
+                  <p data-i18n="faq4.a">Ya. Kami menyediakan periode pendampingan pascarilis untuk perbaikan bug minor serta opsi kontrak pemeliharaan berkala jika sistem membutuhkan pengembangan fitur lanjutan.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Contact -->
+    <section class="section-band" id="contact">
+      <div class="container contact-grid">
+        <div class="reveal">
+          <span class="section-index" data-i18n="contact.index">05 / Mulai Kolaborasi</span>
+          <h2 class="section-title" style="margin-bottom: 16px;" data-i18n="contact.title">Ceritakan sistem yang ingin Anda bangun.</h2>
+          <p class="section-desc" data-i18n="contact.desc">
+            Isi ringkasan singkat di samping untuk menyusun brief otomatis yang siap dikirim langsung melalui WhatsApp atau email. Tanpa formulir rumit.
+          </p>
+
+          <div class="contact-channels">
+            <div class="channel-card">
+              <div class="channel-left">
+                <span class="channel-icon" aria-hidden="true"><i data-lucide="mail"></i></span>
+                <div>
+                  <span class="channel-label">Email</span>
+                  <a href="mailto:official.dsdigital@gmail.com" class="channel-value">official.dsdigital@gmail.com</a>
+                </div>
+              </div>
+              <button type="button" class="copy-mini" data-copy="official.dsdigital@gmail.com" aria-label="Salin alamat email">
+                <i data-lucide="copy"></i>
+              </button>
+            </div>
+
+            <div class="channel-card">
+              <div class="channel-left">
+                <span class="channel-icon" aria-hidden="true"><i data-lucide="message-square"></i></span>
+                <div>
+                  <span class="channel-label">WhatsApp</span>
+                  <a href="https://wa.me/6285156366830" target="_blank" rel="noopener noreferrer" class="channel-value mono">+62 851-5636-6830</a>
+                </div>
+              </div>
+              <button type="button" class="copy-mini" data-copy="+6285156366830" aria-label="Salin nomor WhatsApp">
+                <i data-lucide="copy"></i>
+              </button>
+            </div>
+
+            <div class="channel-card">
+              <div class="channel-left">
+                <span class="channel-icon" aria-hidden="true"><i data-lucide="map-pin"></i></span>
+                <div>
+                  <span class="channel-label" data-i18n="contact.locLabel">Basis Operasional</span>
+                  <span class="channel-value" data-i18n="contact.locVal">Pontianak, Kalimantan Barat, ID</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <form class="contact-form reveal" id="inquiryForm" novalidate>
+          <div class="form-row">
+            <div class="field" id="fieldName">
+              <label for="senderName" data-i18n="form.name">Nama lengkap</label>
+              <input type="text" id="senderName" name="name" autocomplete="name" required data-i18n-placeholder="form.namePh" placeholder="Nama Anda">
+              <span class="field-error" data-i18n="form.errName">Mohon masukkan nama Anda.</span>
+            </div>
+
+            <div class="field" id="fieldEmail">
+              <label for="senderEmail" data-i18n="form.email">Email</label>
+              <input type="email" id="senderEmail" name="email" autocomplete="email" required placeholder="nama@perusahaan.com">
+              <span class="field-error" data-i18n="form.errEmail">Mohon masukkan alamat email yang valid.</span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="senderOrg" data-i18n="form.org">Organisasi / Usaha (opsional)</label>
+              <input type="text" id="senderOrg" name="org" data-i18n-placeholder="form.orgPh" placeholder="Nama perusahaan atau instansi">
+            </div>
+
+            <div class="field">
+              <label for="serviceScope" data-i18n="form.scope">Cakupan layanan</label>
+              <select id="serviceScope" name="scope">
+                <option value="Custom Web / App" data-i18n="opt.web">Aplikasi Web / Produk Kustom</option>
+                <option value="Digital Commerce / PPOB" data-i18n="opt.commerce">Platform Commerce / PPOB</option>
+                <option value="CBT / Internal System" data-i18n="opt.system">Sistem Manajemen / CBT</option>
+                <option value="API & Payment Integration" data-i18n="opt.api">Integrasi API &amp; Pembayaran</option>
+                <option value="UI/UX Audit & Maintenance" data-i18n="opt.ui">Audit UI/UX &amp; Pemeliharaan</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" id="fieldBrief">
+            <label for="projectBrief" data-i18n="form.brief">Ringkasan kebutuhan</label>
+            <textarea id="projectBrief" name="brief" required data-i18n-placeholder="form.briefPh" placeholder="Ceritakan tujuan proyek, fitur utama, dan target waktu jika ada..."></textarea>
+            <span class="field-error" data-i18n="form.errBrief">Mohon tuliskan ringkasan minimal 10 karakter.</span>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%;">
+            <span data-i18n="form.submit">Siapkan Ringkasan Proyek</span>
+            <i data-lucide="arrow-right"></i>
+          </button>
+
+          <p class="form-hint" data-i18n="form.hint">
+            Formulir ini berjalan langsung di browser Anda (tanpa menyimpan data ke server). Setelah disiapkan, Anda dapat langsung mengirimnya via WhatsApp atau email.
+          </p>
+
+          <div class="brief-result" id="briefResult" aria-live="polite">
+            <div class="brief-result__head">
+              <i data-lucide="check"></i>
+              <span data-i18n="brief.ready">Brief siap dikirim</span>
+            </div>
+            <pre class="brief-result__text" id="briefPreview"></pre>
+            <div class="brief-result__actions">
+              <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="sendWaBtn">
+                <i data-lucide="message-square"></i>
+                <span data-i18n="brief.wa">Kirim via WhatsApp</span>
+              </a>
+              <a href="#" class="btn btn-secondary" id="sendMailBtn">
+                <i data-lucide="mail"></i>
+                <span data-i18n="brief.mail">Buka Email</span>
+              </a>
+              <button type="button" class="btn btn-secondary" id="copyBriefBtn">
+                <i data-lucide="copy"></i>
+                <span data-i18n="brief.copy">Salin Teks</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <div class="brand">
+            <svg class="brand-mark" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M18 2.5L31 7.2V17.4C31 24.8 25.4 30.8 18 33.5C10.6 30.8 5 24.8 5 17.4V7.2L18 2.5Z" fill="var(--ink)" stroke="var(--border-strong)" stroke-width="1"/>
+              <path d="M12.2 12.2H16.2C18.5 12.2 20.1 13.7 20.1 16C20.1 18.3 18.5 19.8 16.2 19.8H12.2V12.2ZM14.4 14.1V17.9H16C17.2 17.9 17.9 17.1 17.9 16C17.9 14.9 17.2 14.1 16 14.1H14.4Z" fill="var(--bg)"/>
+              <path d="M21.4 20.2C21.4 18.7 22.6 17.7 24.2 17.7H24.6V19.6H24.2C23.6 19.6 23.3 19.9 23.3 20.4C23.3 21.1 24.9 21.3 24.9 23C24.9 24.3 23.8 25.3 22.2 25.3H19.4V23.4H22.1C22.7 23.4 23 23.2 23 22.8C23 22.1 21.4 21.9 21.4 20.2Z" fill="var(--accent)"/>
+            </svg>
+            <span class="brand-text">
+              <span class="brand-name">DS Digital Integrasi</span>
+              <span class="brand-sub">dsdigitalintegrasi.my.id</span>
+            </span>
+          </div>
+          <p data-i18n="footer.desc">
+            Pengembangan perangkat lunak, aplikasi web, commerce digital, dan integrasi API dari Pontianak, Indonesia.
+          </p>
+        </div>
+
+        <nav class="footer-links" aria-label="Footer Navigation">
+          <a href="#services" data-i18n="nav.services">Layanan</a>
+          <a href="#work" data-i18n="nav.work">Proyek</a>
+          <a href="#process" data-i18n="nav.process">Proses</a>
+          <a href="#studio" data-i18n="nav.studio">Perusahaan</a>
+          <a href="#contact" data-i18n="nav.contact">Kontak</a>
+        </nav>
       </div>
 
-      <div class="footer-bottom mono">
-        <span>DS Digital Studio · Siklus Akuntansi Perusahaan Jasa</span>
-        <span>Ubah angka final cukup di file <strong>data.js</strong> atau via Import Excel/CSV</span>
+      <div class="footer-bottom">
+        <span>&copy; <span id="yearNow">2026</span> DS Digital Integrasi. <span data-i18n="footer.rights">Seluruh hak dilindungi.</span></span>
+        <span>Pontianak, ID · Asia/Jakarta</span>
       </div>
     </div>
   </footer>
 
-  <!-- Floating Keynote Stepper -->
-  <aside class="keynote-stepper" aria-label="Navigasi presentasi">
-    <button type="button" id="stepperPrev" aria-label="Bagian sebelumnya">
-      <i data-lucide="chevron-left"></i>
-    </button>
-    <span class="mono" id="stepperLabel">1 / 6</span>
-    <button type="button" id="stepperNext" aria-label="Bagian berikutnya">
-      <i data-lucide="chevron-right"></i>
-    </button>
+  <!-- Case Study Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
+  <aside class="drawer" id="projectDrawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true">
+    <div class="drawer-head">
+      <span class="drawer-head__meta" id="drawerMeta">PRJ-01</span>
+      <button type="button" class="icon-btn" id="drawerClose" aria-label="Tutup detail proyek">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div class="drawer-body" id="drawerBody">
+      <div>
+        <h3 class="drawer-title" id="drawerTitle">Project Title</h3>
+        <p class="drawer-summary" id="drawerSummary"></p>
+      </div>
+
+      <div class="drawer-specs">
+        <div class="drawer-spec">
+          <span id="lblDrawerCat">Kategori</span>
+          <strong id="drawerCat"></strong>
+        </div>
+        <div class="drawer-spec">
+          <span id="lblDrawerStatus">Status</span>
+          <strong id="drawerStatus"></strong>
+        </div>
+        <div class="drawer-spec">
+          <span id="lblDrawerStack">Teknologi</span>
+          <strong id="drawerStack"></strong>
+        </div>
+        <div class="drawer-spec">
+          <span id="lblDrawerRole">Peran</span>
+          <strong id="drawerRole"></strong>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <h4 id="lblDrawerCtx">Konteks &amp; Kebutuhan</h4>
+        <p id="drawerCtx"></p>
+      </div>
+
+      <div class="drawer-section">
+        <h4 id="lblDrawerArch">Poin Arsitektur &amp; Eksekusi</h4>
+        <ul class="drawer-list" id="drawerPoints"></ul>
+      </div>
+
+      <div class="drawer-section">
+        <h4 id="lblDrawerOut">Cakupan Hasil</h4>
+        <p id="drawerOutcome"></p>
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <button type="button" class="btn btn-secondary" id="drawerCloseFoot" data-i18n="drawer.close">Tutup</button>
+      <button type="button" class="btn btn-primary" id="drawerCta">
+        <span data-i18n="drawer.cta">Diskusikan Proyek Serupa</span>
+        <i data-lucide="arrow-right"></i>
+      </button>
+    </div>
   </aside>
 
-  <!-- Slide-Over Detail Drawer -->
-  <div class="drawer" id="detailDrawer" aria-hidden="true">
-    <div class="drawer-backdrop" id="drawerBackdrop"></div>
-    <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Detail transaksi">
-      <div class="drawer-head">
-        <span class="mono drawer-eyebrow" id="drawerEyebrow">DETAIL</span>
-        <button type="button" class="icon-close" id="drawerClose" aria-label="Tutup panel">
-          <i data-lucide="x"></i>
-        </button>
-      </div>
-      <div class="drawer-content" id="drawerContent"></div>
-    </div>
-  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- Import Excel / CSV Modal -->
-  <div class="modal" id="importModal" aria-hidden="true">
-    <div class="modal-backdrop" id="importBackdrop"></div>
-    <div class="modal-panel" role="dialog" aria-modal="true" aria-label="Import data dari Excel atau CSV">
-      <div class="drawer-head">
-        <span class="mono drawer-eyebrow">IMPORT EXCEL / CSV</span>
-        <button type="button" class="icon-close" id="importClose" aria-label="Tutup modal">
-          <i data-lucide="x"></i>
-        </button>
-      </div>
-      <div class="modal-body">
-        <h3 class="modal-title">Sinkronkan langsung dari spreadsheet kelompok</h3>
-        <p class="modal-desc">
-          Unggah file <strong>.xlsx</strong>, <strong>.xls</strong>, atau <strong>.csv</strong> dengan kolom:
-          <code class="inline-code">id, date, category, description, type, account_code, debit, credit</code>.
-          Nilai kolom <code>type</code> diisi <code>REGULAR</code> atau <code>AJP</code>.
-        </p>
+  <script>
+    (function () {
+      'use strict';
 
-        <div class="drop-zone" id="fileDropZone">
-          <i data-lucide="file-spreadsheet"></i>
-          <strong>Tarik file ke sini atau klik untuk memilih</strong>
-          <span>Data tersimpan lokal di browser tanpa dikirim ke server mana pun.</span>
-          <input type="file" id="importFileInput" accept=".csv,.xlsx,.xls" hidden />
-        </div>
+      var WHATSAPP_NUMBER = '6285156366830';
+      var CONTACT_EMAIL = 'official.dsdigital@gmail.com';
 
-        <div class="import-preview" id="importPreview" hidden></div>
+      var I18N = {
+        id: {
+          metaTitle: 'DS Digital Integrasi — Software Engineering & Digital Systems',
+          metaDesc: 'DS Digital Integrasi — Perusahaan pengembangan perangkat lunak, aplikasi web, commerce digital, dan integrasi API dari Pontianak, Indonesia.',
+          skip: 'Lewati ke konten utama',
+          'nav.services': 'Layanan',
+          'nav.work': 'Proyek',
+          'nav.process': 'Proses',
+          'nav.studio': 'Perusahaan',
+          'nav.contact': 'Kontak',
+          'nav.cta': 'Konsultasi',
+          'nav.ctaLong': 'Mulai Diskusi Proyek',
+          'hero.eyebrow': 'DS Digital Integrasi · Pontianak, Indonesia',
+          'hero.title': 'Membangun perangkat lunak yang bekerja tenang di balik skala bisnis.',
+          'hero.lead': 'Kami merancang dan mengembangkan aplikasi web, platform perdagangan digital, sistem evaluasi berbasis komputer, serta integrasi API transaksi dengan arsitektur bersih dan performa yang terukur.',
+          'hero.ctaPrimary': 'Jadwalkan Diskusi',
+          'hero.ctaSecondary': 'Lihat Studi Kasus',
+          'spec.head': 'Profil Operasional',
+          'spec.k1': 'Fokus',
+          'spec.v1': 'Custom Software, Web App, Commerce & API Integration',
+          'spec.k2': 'Arsitektur',
+          'spec.k3': 'Basis',
+          'spec.v3': 'Pontianak, Kalimantan Barat (Asia/Jakarta)',
+          'spec.k4': 'Domain',
+          'spec.m1': 'Produk & Sistem Inti',
+          'spec.m2': 'Dukungan Bilingual',
+          'spec.m3': 'Kesiapan Integrasi API',
+          'services.index': '01 / Kapabilitas',
+          'services.title': 'Layanan rekayasa dari spesifikasi hingga produksi.',
+          'services.desc': 'Setiap keputusan teknis—mulai dari skema basis data, antarmuka pengguna, hingga jalur deployment—disesuaikan dengan kebutuhan operasional nyata, bukan template instan.',
+          'svc1.title': 'Pengembangan Aplikasi Web & Produk Kustom',
+          'svc1.copy': 'Pembangunan aplikasi web full-stack responsif untuk profil perusahaan, portal layanan pelanggan, hingga perangkat lunak internal dengan struktur kode modular dan mudah dirawat jangka panjang.',
+          'svc2.title': 'Commerce Digital & Platform PPOB',
+          'svc2.copy': 'Arsitektur toko digital untuk produk prabayar, top-up game, dan voucher dengan manajemen katalog, alur checkout cepat, serta pencatatan status transaksi terstruktur.',
+          'svc3.title': 'Integrasi API & Routing Pembayaran',
+          'svc3.copy': 'Penghubungan sistem ke penyedia Host-to-Host (H2H), payment gateway, layanan notifikasi, serta validasi callback agar setiap transaksi tercatat akurat dan aman.',
+          'svc4.title': 'Sistem Manajemen, CBT & Otomasi Akuntansi',
+          'svc4.copy': 'Perancangan platform evaluasi berbasis komputer (CBT), dasbor akademik, serta mesin komputasi pelaporan keuangan terotomasi untuk memangkas proses manual yang rawan selisih.',
+          'svc5.title': 'Sistem Antarmuka, Responsivitas & Pemeliharaan',
+          'svc5.copy': 'Audit UI/UX, penyusunan komponen adaptif untuk mode terang dan gelap, optimasi performa perangkat seluler, serta pendampingan teknis pascarilis.',
+          'p1.t': 'Aksesibilitas & Kontras',
+          'p1.d': 'Hierarki tipografi jelas, navigasi keyboard, dan rasio kontras nyaman di layar terang maupun gelap.',
+          'p2.t': 'Mobile-First Delivery',
+          'p2.d': 'Tata letak elastis tanpa overflow pada layar smartphone kecil hingga monitor desktop lebar.',
+          'p3.t': 'Deployment Terkendali',
+          'p3.d': 'Rilis terstruktur pada cPanel, Vercel, atau Netlify lengkap dengan dokumentasi konfigurasi dasar.',
+          'work.index': '02 / Portofolio Pilihan',
+          'work.title': 'Empat sistem inti yang kami bangun dan kembangkan.',
+          'work.desc': 'Klik setiap proyek untuk membuka ringkasan arsitektur, keputusan teknis, serta cakupan implementasi secara rinci.',
+          'filter.all': 'Semua (4)',
+          'filter.commerce': 'Commerce & Pembayaran (2)',
+          'filter.systems': 'Sistem & Komputasi (2)',
+          'status.live': 'Produksi',
+          'status.active': 'Aktif',
+          'status.concept': 'Arsitektur',
+          'work.open': 'Detail',
+          'prj.dannshop.summary': 'Platform perdagangan digital skalabel untuk produk prabayar, top-up game, dan layanan PPOB dengan alur pemesanan cepat serta sinkronisasi katalog otomatis.',
+          'prj.orbit.summary': 'Platform ujian dan latihan berbasis komputer (CBT) yang dirancang untuk simulasi seleksi yang stabil, terstruktur, dan aman pada perangkat desktop maupun mobile.',
+          'prj.iacs.summary': 'Integrated Accounting Computation System — mesin komputasi akuntansi dan pelaporan keuangan berbasis otomasi spreadsheet untuk analisis rasio dan rekonsiliasi terstruktur.',
+          'prj.dspay.summary': 'Konsep ekosistem routing pembayaran digital yang berfokus pada orkestrasi integrasi API, keandalan callback transaksi, dan keamanan pertukaran data antar layanan.',
+          'proc.index': '03 / Metodologi Kerja',
+          'proc.title': 'Alur kerja ringkas tanpa birokrasi berlapis.',
+          'proc.desc': 'Komunikasi langsung dengan pengembang yang menulis arsitektur dan kode Anda sehingga keputusan teknis berjalan cepat dan transparan.',
+          'proc1.t': 'Pemetaan Masalah',
+          'proc1.d': 'Mengaudit alur bisnis, batas anggaran, integrasi pihak ketiga, dan target pengguna sebelum baris kode pertama ditulis.',
+          'proc1.o': 'Output: Spesifikasi & ruang lingkup',
+          'proc2.t': 'Arsitektur & UI',
+          'proc2.d': 'Menyusun skema basis data, kontrak API, serta sistem antarmuka adaptif yang konsisten di mobile dan desktop.',
+          'proc2.o': 'Output: Struktur data & prototipe',
+          'proc3.t': 'Rekayasa & Uji',
+          'proc3.d': 'Implementasi bertahap dengan validasi input ketat, pengujian responsivitas lintas layar, dan pemeriksaan alur transaksi.',
+          'proc3.o': 'Output: Build staging siap uji',
+          'proc4.t': 'Rilis & Serah Terima',
+          'proc4.d': 'Konfigurasi domain, deployment produksi ke server pilihan Anda, dokumentasi pemakaian, serta opsi pemeliharaan.',
+          'proc4.o': 'Output: Aplikasi produksi & panduan',
+          'studio.index': '04 / Tentang Perusahaan',
+          'studio.title': 'Dibangun untuk kejelasan, kecepatan, dan umur panjang sistem.',
+          'studio.p1': 'DS Digital Integrasi adalah perusahaan pengembangan perangkat lunak yang berfokus pada solusi digital terintegrasi—mulai dari situs korporasi, aplikasi web kustom, platform commerce produk digital, hingga sistem evaluasi dan komputasi keuangan.',
+          'studio.p2': 'Kami beroperasi dari Pontianak, Indonesia (WIB) dan melayani klien lokal maupun jarak jauh dengan pendekatan kolaboratif yang terukur.',
+          'studio.k1': 'Nama Entitas',
+          'studio.k2': 'Lokasi',
+          'studio.v2': 'Pontianak, Kalimantan Barat, Indonesia',
+          'studio.k3': 'Zona Waktu',
+          'studio.k4': 'Bahasa Kerja',
+          'studio.v4': 'Bahasa Indonesia & English',
+          'faq.index': 'Tanya Jawab Teknis',
+          'faq1.q': 'Jenis proyek apa saja yang biasa ditangani?',
+          'faq1.a': 'Kami menangani website perusahaan modern, aplikasi web kustom (portal layanan, sistem manajemen, CBT), platform top-up/PPOB dan perdagangan digital, serta integrasi API pihak ketiga.',
+          'faq2.q': 'Apakah hosting dan domain harus kami siapkan sendiri?',
+          'faq2.a': 'Anda dapat menggunakan infrastruktur sendiri (cPanel, VPS, Vercel, atau Netlify) agar kepemilikan penuh tetap di tangan Anda. Kami juga dapat membantu konfigurasi awal dari nol hingga online.',
+          'faq3.q': 'Bagaimana estimasi waktu dan biaya ditentukan?',
+          'faq3.a': 'Estimasi ditentukan setelah kami memetakan ruang lingkup fitur, kompleksitas integrasi API, dan kebutuhan desain. Setelah itu Anda akan menerima penawaran bertahap yang transparan tanpa biaya tersembunyi.',
+          'faq4.q': 'Apakah tersedia dukungan setelah aplikasi diluncurkan?',
+          'faq4.a': 'Ya. Kami menyediakan periode pendampingan pascarilis untuk perbaikan bug minor serta opsi kontrak pemeliharaan berkala jika sistem membutuhkan pengembangan fitur lanjutan.',
+          'contact.index': '05 / Mulai Kolaborasi',
+          'contact.title': 'Ceritakan sistem yang ingin Anda bangun.',
+          'contact.desc': 'Isi ringkasan singkat di samping untuk menyusun brief otomatis yang siap dikirim langsung melalui WhatsApp atau email. Tanpa formulir rumit.',
+          'contact.locLabel': 'Basis Operasional',
+          'contact.locVal': 'Pontianak, Kalimantan Barat, ID',
+          'form.name': 'Nama lengkap',
+          'form.namePh': 'Nama Anda',
+          'form.errName': 'Mohon masukkan nama Anda.',
+          'form.email': 'Email',
+          'form.errEmail': 'Mohon masukkan alamat email yang valid.',
+          'form.org': 'Organisasi / Usaha (opsional)',
+          'form.orgPh': 'Nama perusahaan atau instansi',
+          'form.scope': 'Cakupan layanan',
+          'opt.web': 'Aplikasi Web / Produk Kustom',
+          'opt.commerce': 'Platform Commerce / PPOB',
+          'opt.system': 'Sistem Manajemen / CBT',
+          'opt.api': 'Integrasi API & Pembayaran',
+          'opt.ui': 'Audit UI/UX & Pemeliharaan',
+          'form.brief': 'Ringkasan kebutuhan',
+          'form.briefPh': 'Ceritakan tujuan proyek, fitur utama, dan target waktu jika ada...',
+          'form.errBrief': 'Mohon tuliskan ringkasan minimal 10 karakter.',
+          'form.submit': 'Siapkan Ringkasan Proyek',
+          'form.hint': 'Formulir ini berjalan langsung di browser Anda (tanpa menyimpan data ke server). Setelah disiapkan, Anda dapat langsung mengirimnya via WhatsApp atau email.',
+          'brief.ready': 'Brief siap dikirim',
+          'brief.wa': 'Kirim via WhatsApp',
+          'brief.mail': 'Buka Email',
+          'brief.copy': 'Salin Teks',
+          'footer.desc': 'Pengembangan perangkat lunak, aplikasi web, commerce digital, dan integrasi API dari Pontianak, Indonesia.',
+          'footer.rights': 'Seluruh hak dilindungi.',
+          'drawer.close': 'Tutup',
+          'drawer.cta': 'Diskusikan Proyek Serupa',
+          'drawer.lblCat': 'Kategori',
+          'drawer.lblStatus': 'Status',
+          'drawer.lblStack': 'Teknologi',
+          'drawer.lblRole': 'Peran',
+          'drawer.lblCtx': 'Konteks & Kebutuhan',
+          'drawer.lblArch': 'Poin Arsitektur & Eksekusi',
+          'drawer.lblOut': 'Cakupan Hasil',
+          'toast.copied': 'Berhasil disalin ke clipboard.',
+          'toast.copyFail': 'Gagal menyalin teks.',
+          'aria.themeLight': 'Beralih ke mode terang',
+          'aria.themeDark': 'Beralih ke mode gelap',
+          'aria.menuOpen': 'Buka menu navigasi',
+          'aria.menuClose': 'Tutup menu navigasi'
+        },
+        en: {
+          metaTitle: 'DS Digital Integrasi — Software Engineering & Digital Systems',
+          metaDesc: 'DS Digital Integrasi — Software development company building web applications, digital commerce platforms, CBT systems, and API integrations in Indonesia.',
+          skip: 'Skip to main content',
+          'nav.services': 'Services',
+          'nav.work': 'Work',
+          'nav.process': 'Process',
+          'nav.studio': 'Company',
+          'nav.contact': 'Contact',
+          'nav.cta': 'Inquire',
+          'nav.ctaLong': 'Start a Project Discussion',
+          'hero.eyebrow': 'DS Digital Integrasi · Pontianak, Indonesia',
+          'hero.title': 'Software engineered to run quietly behind growing operations.',
+          'hero.lead': 'We design and build web applications, digital commerce platforms, computer-based assessment systems, and payment API integrations with clean architecture and dependable performance.',
+          'hero.ctaPrimary': 'Schedule a Discussion',
+          'hero.ctaSecondary': 'View Case Studies',
+          'spec.head': 'Operational Profile',
+          'spec.k1': 'Focus',
+          'spec.v1': 'Custom Software, Web Apps, Commerce & API Integration',
+          'spec.k2': 'Architecture',
+          'spec.k3': 'Base',
+          'spec.v3': 'Pontianak, West Kalimantan (Asia/Jakarta)',
+          'spec.k4': 'Domain',
+          'spec.m1': 'Core Products & Systems',
+          'spec.m2': 'Bilingual Delivery',
+          'spec.m3': 'API Integration Ready',
+          'services.index': '01 / Capabilities',
+          'services.title': 'Engineering services from specification to production.',
+          'services.desc': 'Every technical choice—database modeling, interface systems, and deployment pipeline—is tailored to real operating workflows rather than off-the-shelf templates.',
+          'svc1.title': 'Custom Web Applications & Product Engineering',
+          'svc1.copy': 'Full-stack, responsive web applications spanning corporate sites, customer portals, and internal tooling with modular, maintainable codebases.',
+          'svc2.title': 'Digital Commerce & PPOB Platforms',
+          'svc2.copy': 'Storefront architecture for digital goods, game top-ups, and prepaid services featuring structured catalogs, fast checkout flows, and transaction state tracking.',
+          'svc3.title': 'API Integration & Payment Routing',
+          'svc3.copy': 'Connecting systems with Host-to-Host (H2H) providers, payment gateways, notification services, and validated webhooks so every transaction reconciles cleanly.',
+          'svc4.title': 'Management, CBT & Accounting Automation',
+          'svc4.copy': 'Computer-based testing (CBT) engines, operational dashboards, and automated financial computation systems designed to eliminate error-prone manual steps.',
+          'svc5.title': 'Interface Systems, Responsiveness & Maintenance',
+          'svc5.copy': 'UI/UX audits, adaptive light and dark component systems, mobile performance tuning, and structured post-launch engineering support.',
+          'p1.t': 'Accessibility & Contrast',
+          'p1.d': 'Clear typographic hierarchy, keyboard navigation, and comfortable contrast across both light and dark modes.',
+          'p2.t': 'Mobile-First Delivery',
+          'p2.d': 'Fluid layouts free of horizontal overflow from compact smartphones through widescreen desktop displays.',
+          'p3.t': 'Controlled Deployment',
+          'p3.d': 'Structured releases on cPanel, Vercel, or Netlify paired with concise operational documentation.',
+          'work.index': '02 / Selected Work',
+          'work.title': 'Four core systems we build and operate.',
+          'work.desc': 'Select any project card to inspect its architectural summary, key engineering choices, and implementation scope.',
+          'filter.all': 'All (4)',
+          'filter.commerce': 'Commerce & Payments (2)',
+          'filter.systems': 'Systems & Computation (2)',
+          'status.live': 'Production',
+          'status.active': 'Active',
+          'status.concept': 'Architecture',
+          'work.open': 'Details',
+          'prj.dannshop.summary': 'Scalable digital commerce platform for prepaid goods, game top-ups, and PPOB services engineered for fast checkout and automated catalog syncing.',
+          'prj.orbit.summary': 'Computer-based testing (CBT) platform engineered for stable, structured, and secure digital practice examinations across desktop and mobile devices.',
+          'prj.iacs.summary': 'Integrated Accounting Computation System — an automated accounting engine and spreadsheet-driven reporting suite for ratio analysis and reconciliation.',
+          'prj.dspay.summary': 'Digital payment routing ecosystem concept focused on API integration orchestration, reliable transaction callbacks, and cross-service security.',
+          'proc.index': '03 / Methodology',
+          'proc.title': 'Focused execution without unnecessary layers.',
+          'proc.desc': 'Direct communication with the engineers architecting and shipping your system keeps technical decisions fast and transparent.',
+          'proc1.t': 'Discovery & Scope',
+          'proc1.d': 'Auditing workflows, constraints, third-party integrations, and target users before writing the first line of code.',
+          'proc1.o': 'Output: Technical spec & scope',
+          'proc2.t': 'Architecture & UI',
+          'proc2.d': 'Defining database schemas, API contracts, and adaptive interface systems consistent across mobile and desktop.',
+          'proc2.o': 'Output: Data structure & prototype',
+          'proc3.t': 'Build & Verification',
+          'proc3.d': 'Iterative implementation with strict input validation, cross-screen responsiveness checks, and transaction flow testing.',
+          'proc3.o': 'Output: Verified staging build',
+          'proc4.t': 'Launch & Handover',
+          'proc4.d': 'Domain configuration, production deployment to your preferred host, operational documentation, and maintenance options.',
+          'proc4.o': 'Output: Production app & runbook',
+          'studio.index': '04 / Company',
+          'studio.title': 'Built for clarity, speed, and long-term maintainability.',
+          'studio.p1': 'DS Digital Integrasi is a software development company focused on integrated digital solutions—from corporate websites and custom web apps to digital commerce platforms, CBT engines, and accounting computation systems.',
+          'studio.p2': 'Operating from Pontianak, Indonesia (WIB / UTC+7), we serve local and remote clients through a measured, collaborative workflow.',
+          'studio.k1': 'Entity',
+          'studio.k2': 'Location',
+          'studio.v2': 'Pontianak, West Kalimantan, Indonesia',
+          'studio.k3': 'Timezone',
+          'studio.k4': 'Working Languages',
+          'studio.v4': 'Indonesian & English',
+          'faq.index': 'Technical FAQ',
+          'faq1.q': 'What types of projects do you typically handle?',
+          'faq1.a': 'We build modern corporate websites, custom web applications (portals, management tools, CBT platforms), digital top-up/PPOB commerce storefronts, and third-party API integrations.',
+          'faq2.q': 'Do we need to provide our own hosting and domain?',
+          'faq2.a': 'You can deploy on your own infrastructure (cPanel, VPS, Vercel, or Netlify) so full ownership stays with your team. We can also help configure everything from scratch through launch.',
+          'faq3.q': 'How are timelines and budgets estimated?',
+          'faq3.a': 'Estimates are prepared after scoping core features, API integration complexity, and design requirements. You receive a clear, milestone-based proposal with no hidden fees.',
+          'faq4.q': 'Is post-launch support available?',
+          'faq4.a': 'Yes. We provide a post-launch stabilization period for minor bug fixes along with optional ongoing maintenance plans for future feature work.',
+          'contact.index': '05 / Start a Conversation',
+          'contact.title': 'Tell us about the system you want to build.',
+          'contact.desc': 'Fill in the short outline to generate a structured project brief you can send immediately via WhatsApp or email. No cumbersome forms.',
+          'contact.locLabel': 'Operational Base',
+          'contact.locVal': 'Pontianak, West Kalimantan, ID',
+          'form.name': 'Full name',
+          'form.namePh': 'Your name',
+          'form.errName': 'Please enter your name.',
+          'form.email': 'Email',
+          'form.errEmail': 'Please enter a valid email address.',
+          'form.org': 'Organization / Business (optional)',
+          'form.orgPh': 'Company or institution name',
+          'form.scope': 'Service scope',
+          'opt.web': 'Custom Web App / Product',
+          'opt.commerce': 'Commerce / PPOB Platform',
+          'opt.system': 'Management / CBT System',
+          'opt.api': 'API & Payment Integration',
+          'opt.ui': 'UI/UX Audit & Maintenance',
+          'form.brief': 'Project summary',
+          'form.briefPh': 'Outline your goals, core features, and target timeline if any...',
+          'form.errBrief': 'Please enter at least 10 characters.',
+          'form.submit': 'Prepare Project Brief',
+          'form.hint': 'This form runs entirely in your browser (nothing is stored on a server). Once generated, send it directly via WhatsApp or email.',
+          'brief.ready': 'Brief ready to send',
+          'brief.wa': 'Send via WhatsApp',
+          'brief.mail': 'Open Email',
+          'brief.copy': 'Copy Text',
+          'footer.desc': 'Software engineering, web applications, digital commerce, and API integration from Pontianak, Indonesia.',
+          'footer.rights': 'All rights reserved.',
+          'drawer.close': 'Close',
+          'drawer.cta': 'Discuss a Similar Project',
+          'drawer.lblCat': 'Category',
+          'drawer.lblStatus': 'Status',
+          'drawer.lblStack': 'Stack',
+          'drawer.lblRole': 'Role',
+          'drawer.lblCtx': 'Context & Goals',
+          'drawer.lblArch': 'Architecture & Execution Notes',
+          'drawer.lblOut': 'Delivery Scope',
+          'toast.copied': 'Copied to clipboard.',
+          'toast.copyFail': 'Unable to copy text.',
+          'aria.themeLight': 'Switch to light mode',
+          'aria.themeDark': 'Switch to dark mode',
+          'aria.menuOpen': 'Open navigation menu',
+          'aria.menuClose': 'Close navigation menu'
+        }
+      };
 
-        <div class="modal-footer-btns">
-          <button type="button" class="pill-btn pill-outline-dark" id="btnModalDownloadCsv">
-            <i data-lucide="download"></i> Unduh Template CSV
-          </button>
-          <button type="button" class="pill-btn pill-outline-dark" id="btnClearCustomData">
-            <i data-lucide="rotate-ccw"></i> Kembali ke data.js
-          </button>
-          <button type="button" class="pill-btn pill-coral" id="btnConfirmImport" disabled>
-            <i data-lucide="check"></i> Terapkan Data
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
+      var PROJECTS = {
+        dannshop: {
+          meta: 'PRJ-01 · DIGITAL COMMERCE',
+          scopeValue: 'Digital Commerce / PPOB',
+          id: {
+            title: 'DannShop Digital',
+            summary: 'Platform perdagangan digital skalabel untuk produk prabayar, top-up game, dan layanan PPOB dengan alur pemesanan cepat serta sinkronisasi katalog otomatis.',
+            cat: 'Commerce & PPOB',
+            status: 'Produksi',
+            stack: 'Next.js · React · Prisma',
+            role: 'Arsitektur & Pengembangan Full-Stack',
+            ctx: 'Kebutuhan utama platform ini adalah memproses katalog produk digital yang dinamis, menjaga konsistensi status transaksi dari pemesanan hingga pemenuhan, serta memastikan antarmuka tetap ringan di perangkat seluler.',
+            points: [
+              'Pemodelan katalog produk prabayar dan game dengan struktur Prisma yang terindeks rapi untuk pencarian cepat.',
+              'Alur checkout ringkas agar pengguna menyelesaikan pemilihan produk dan konfirmasi pembayaran dalam sedikit langkah.',
+              'Integrasi endpoint Host-to-Host (H2H) serta validasi webhook untuk memperbarui status order secara terstruktur.',
+              'Antarmuka adaptif mobile-first sehingga tetap responsif pada koneksi jaringan seluler.'
+            ],
+            outcome: 'Sistem toko digital produksi yang siap diperluas untuk kategori produk baru dan integrasi multi-provider.'
+          },
+          en: {
+            title: 'DannShop Digital',
+            summary: 'Scalable digital commerce platform for prepaid goods, game top-ups, and PPOB services engineered for fast checkout and automated catalog syncing.',
+            cat: 'Commerce & PPOB',
+            status: 'Production',
+            stack: 'Next.js · React · Prisma',
+            role: 'Architecture & Full-Stack Engineering',
+            ctx: 'The core requirement was handling a fast-moving catalog of digital goods, keeping order states consistent from purchase through fulfillment, and keeping the storefront snappy on mobile connections.',
+            points: [
+              'Structured Prisma catalog modeling for prepaid and game products with fast lookup indexing.',
+              'Streamlined checkout flow minimizing steps between item selection and payment confirmation.',
+              'Host-to-Host (H2H) API integration with validated webhook handling for predictable status updates.',
+              'Mobile-first responsive interface tuned for smooth browsing across everyday smartphones.'
+            ],
+            outcome: 'Production commerce platform built to scale into additional product categories and multi-provider routing.'
+          }
+        },
+        orbit: {
+          meta: 'PRJ-02 · EDTECH & CBT',
+          scopeValue: 'CBT / Internal System',
+          id: {
+            title: 'Orbit ASN',
+            summary: 'Platform ujian dan latihan berbasis komputer (CBT) yang dirancang untuk simulasi seleksi yang stabil, terstruktur, dan aman pada perangkat desktop maupun mobile.',
+            cat: 'EdTech & CBT Engine',
+            status: 'Produksi',
+            stack: 'PHP Native · MySQL · JavaScript',
+            role: 'Pengembangan Sistem & Antarmuka Ujian',
+            ctx: 'Peserta simulasi membutuhkan lingkungan latihan yang fokus, bebas gangguan visual, dengan navigasi nomor soal yang jelas serta manajemen sesi ujian yang tidak mudah terputus.',
+            points: [
+              'Arsitektur PHP Native dan MySQL yang ringan agar tetap stabil di infrastruktur shared hosting maupun VPS.',
+              'Panel navigasi nomor soal dengan penanda status terisi, ragu-ragu, dan soal aktif untuk mempercepat kontrol waktu.',
+              'Timer ujian tersinkronisasi di sisi klien dan validasi penyimpanan jawaban terstruktur.',
+              'Tata letak responsif yang nyaman dipakai di layar laptop maupun smartphone peserta.'
+            ],
+            outcome: 'Aplikasi CBT yang siap dipakai untuk simulasi tryout berulang dengan pengelolaan bank soal yang terpusat.'
+          },
+          en: {
+            title: 'Orbit ASN',
+            summary: 'Computer-based testing (CBT) platform engineered for stable, structured, and secure digital practice examinations across desktop and mobile devices.',
+            cat: 'EdTech & CBT Engine',
+            status: 'Production',
+            stack: 'PHP Native · MySQL · JavaScript',
+            role: 'System Engineering & Exam UI',
+            ctx: 'Candidates needed a distraction-free exam interface with clear question-grid navigation, dependable session handling, and minimal overhead across varied devices.',
+            points: [
+              'Lightweight PHP Native and MySQL architecture running dependably on both shared hosting and VPS setups.',
+              'Interactive question navigation matrix highlighting answered, active, and pending items.',
+              'Structured client-side timer controls paired with validated server-side answer persistence.',
+              'Responsive exam layout comfortable on both desktop monitors and mobile screens.'
+            ],
+            outcome: 'Production CBT platform built to support repeated practice sessions with centralized question management.'
+          }
+        },
+        iacs: {
+          meta: 'PRJ-03 · ACCOUNTING ENGINE',
+          scopeValue: 'CBT / Internal System',
+          id: {
+            title: 'IACS',
+            summary: 'Integrated Accounting Computation System — mesin komputasi akuntansi dan pelaporan keuangan berbasis otomasi spreadsheet untuk analisis rasio dan rekonsiliasi terstruktur.',
+            cat: 'Financial Automation',
+            status: 'Aktif',
+            stack: 'Automation · Spreadsheet Engine',
+            role: 'Perancangan Logika Akuntansi & Otomasi',
+            ctx: 'Penyusunan jurnal hingga laporan keuangan dan analisis rasio secara manual rentan menimbulkan salah input serta selisih debit-kredit antar sheet.',
+            points: [
+              'Otomasi alur buku besar ke ringkasan laporan keuangan dan perhitungan rasio dengan rumus saling tervalidasi.',
+              'Pemeriksaan keseimbangan double-entry (debit vs kredit) guna mendeteksi selisih lebih awal.',
+              'Pemisahan struktur input data, referensi bagan akun (CoA), dan lembar output pelaporan agar mudah diaudit.',
+              'Siap diintegrasikan ke pipeline sinkronisasi web atau database untuk pencatatan historis terpusat.'
+            ],
+            outcome: 'Sistem komputasi keuangan terstandar yang mempercepat penyusunan laporan periodik dengan jejak audit jelas.'
+          },
+          en: {
+            title: 'IACS',
+            summary: 'Integrated Accounting Computation System — an automated accounting engine and spreadsheet-driven reporting suite for ratio analysis and reconciliation.',
+            cat: 'Financial Automation',
+            status: 'Active',
+            stack: 'Automation · Spreadsheet Engine',
+            role: 'Accounting Logic & Automation Design',
+            ctx: 'Manual journal-to-statement workflows and ratio calculations frequently introduce transposition errors and unbalanced entries across disconnected tabs.',
+            points: [
+              'Automated linkage from general ledger entries to financial statements and key ratio calculations.',
+              'Built-in double-entry balance checks (debit vs credit) flagging discrepancies early.',
+              'Clean separation between raw inputs, chart of accounts (CoA) references, and reporting sheets for auditability.',
+              'Designed to bridge cleanly with web consoles and database synchronization pipelines.'
+            ],
+            outcome: 'Standardized accounting computation workflow accelerating periodic reporting with clear verification checkpoints.'
+          }
+        },
+        dspay: {
+          meta: 'PRJ-04 · PAYMENT ECOSYSTEM',
+          scopeValue: 'API & Payment Integration',
+          id: {
+            title: 'DS.Pay',
+            summary: 'Konsep ekosistem routing pembayaran digital yang berfokus pada orkestrasi integrasi API, keandalan callback transaksi, dan keamanan pertukaran data antar layanan.',
+            cat: 'Payment Routing Architecture',
+            status: 'Arsitektur',
+            stack: 'API Architecture · Security',
+            role: 'Perancangan Arsitektur & Kontrak API',
+            ctx: 'Ketika bisnis menghubungkan lebih dari satu kanal transaksi dan penyedia pembayaran, perbedaan format webhook dan mekanisme retry kerap mempersulit rekonsiliasi.',
+            points: [
+              'Lapisan hub terpusat untuk menstandarkan request dari aplikasi klien menuju beragam provider H2H atau payment rail.',
+              'Rancangan idempotency key dan verifikasi signature callback untuk mencegah eksekusi transaksi ganda.',
+              'Pencatatan log status transaksi terstruktur guna mempermudah audit dan rekonsiliasi harian.',
+              'Isolasi kredensial integrasi di sisi server tanpa membocorkan kunci sensitif ke antarmuka publik.'
+            ],
+            outcome: 'Cetak biru arsitektur pembayaran modular sebagai fondasi integrasi lintas produk di ekosistem DS Digital Integrasi.'
+          },
+          en: {
+            title: 'DS.Pay',
+            summary: 'Digital payment routing ecosystem concept focused on API integration orchestration, reliable transaction callbacks, and cross-service security.',
+            cat: 'Payment Routing Architecture',
+            status: 'Architecture',
+            stack: 'API Architecture · Security',
+            role: 'System Architecture & API Contracts',
+            ctx: 'Connecting multiple storefronts and payment rails introduces mismatched webhook payloads, retry risks, and fragmented reconciliation logs.',
+            points: [
+              'Central hub pattern standardizing outbound client requests across heterogeneous H2H and payment providers.',
+              'Idempotency keys and callback signature verification designed to prevent duplicate transaction execution.',
+              'Structured transaction state logging built for straightforward auditing and daily reconciliation.',
+              'Strict server-side credential isolation keeping sensitive keys out of client-facing layers.'
+            ],
+            outcome: 'Modular payment integration blueprint serving as the foundation across DS Digital Integrasi products.'
+          }
+        }
+      };
 
-  <!-- Toast Notification Stack -->
-  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+      var $ = function (id) { return document.getElementById(id); };
+      var currentLang = document.documentElement.getAttribute('lang') === 'en' ? 'en' : 'id';
+      var activeProjectId = null;
+      var lastFocusedTrigger = null;
+      var lastBriefData = null;
 
-  <script src="/data.js"></script>
-  <script src="/app.js"></script>
+      function dict() {
+        return I18N[currentLang] || I18N.id;
+      }
+
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function showToast(msg) {
+        var toast = $('toast');
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.add('is-visible');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(function () {
+          toast.classList.remove('is-visible');
+        }, 2600);
+      }
+
+      function copyText(text) {
+        var d = dict();
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(text).then(function () {
+            showToast(d['toast.copied']);
+          }).catch(function () {
+            fallbackCopy(text, d);
+          });
+        }
+        fallbackCopy(text, d);
+        return Promise.resolve();
+      }
+
+      function fallbackCopy(text, d) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(ok ? d['toast.copied'] : d['toast.copyFail']);
+        } catch (err) {
+          showToast(d['toast.copyFail']);
+        }
+      }
+
+      function syncBodyLock() {
+        var menuOpen = $('mobileMenu') && $('mobileMenu').classList.contains('is-open');
+        var drawerOpen = $('projectDrawer') && $('projectDrawer').classList.contains('is-open');
+        document.body.classList.toggle('is-locked', Boolean(menuOpen || drawerOpen));
+      }
+
+      function applyTheme(theme) {
+        var next = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('ds-theme', next); } catch (e) {}
+
+        var btn = $('themeToggle');
+        if (btn) {
+          var d = dict();
+          btn.setAttribute('aria-label', next === 'dark' ? d['aria.themeLight'] : d['aria.themeDark']);
+          btn.innerHTML = '<i data-lucide="' + (next === 'dark' ? 'sun' : 'moon') + '"></i>';
+        }
+        refreshIcons();
+      }
+
+      function toggleTheme() {
+        var cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        applyTheme(cur === 'dark' ? 'light' : 'dark');
+      }
+
+      function applyLang(lang) {
+        currentLang = lang === 'en' ? 'en' : 'id';
+        var d = dict();
+        document.documentElement.setAttribute('lang', currentLang);
+        document.title = d.metaTitle;
+        var metaDesc = document.querySelector('meta[name="description"]');
+        if (metaDesc) metaDesc.setAttribute('content', d.metaDesc);
+
+        try { localStorage.setItem('ds-lang', currentLang); } catch (e) {}
+
+        document.querySelectorAll('[data-lang-switch]').forEach(function (btn) {
+          btn.setAttribute('aria-pressed', btn.getAttribute('data-lang-switch') === currentLang ? 'true' : 'false');
+        });
+
+        document.querySelectorAll('[data-i18n]').forEach(function (el) {
+          var key = el.getAttribute('data-i18n');
+          if (Object.prototype.hasOwnProperty.call(d, key)) {
+            el.textContent = d[key];
+          }
+        });
+
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) {
+          var key = el.getAttribute('data-i18n-placeholder');
+          if (Object.prototype.hasOwnProperty.call(d, key)) {
+            el.setAttribute('placeholder', d[key]);
+          }
+        });
+
+        var themeBtn = $('themeToggle');
+        if (themeBtn) {
+          var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+          themeBtn.setAttribute('aria-label', isDark ? d['aria.themeLight'] : d['aria.themeDark']);
+        }
+
+        var mobileBtn = $('mobileToggle');
+        var mobileMenu = $('mobileMenu');
+        if (mobileBtn && mobileMenu) {
+          var isOpen = mobileMenu.classList.contains('is-open');
+          mobileBtn.setAttribute('aria-label', isOpen ? d['aria.menuClose'] : d['aria.menuOpen']);
+        }
+
+        if (activeProjectId) renderDrawer(activeProjectId);
+        if (lastBriefData) renderBriefOutput(lastBriefData);
+      }
+
+      function setMobileMenu(open) {
+        var menu = $('mobileMenu');
+        var btn = $('mobileToggle');
+        if (!menu || !btn) return;
+        var d = dict();
+        menu.classList.toggle('is-open', open);
+        menu.setAttribute('aria-hidden', open ? 'false' : 'true');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btn.setAttribute('aria-label', open ? d['aria.menuClose'] : d['aria.menuOpen']);
+        btn.innerHTML = '<i data-lucide="' + (open ? 'x' : 'menu') + '"></i>';
+        refreshIcons();
+        syncBodyLock();
+      }
+
+      function updateClock() {
+        var el = $('wibClock');
+        if (!el) return;
+        try {
+          el.textContent = new Intl.DateTimeFormat('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+            timeZone: 'Asia/Jakarta'
+          }).format(new Date()) + ' WIB';
+        } catch (e) {}
+      }
+
+      function updateScrollUI() {
+        var bar = $('scrollProgress');
+        if (bar) {
+          var scrollTop = window.scrollY || document.documentElement.scrollTop;
+          var docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+          var pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+          bar.style.width = pct.toFixed(2) + '%';
+        }
+
+        var marker = window.scrollY + 140;
+        var sections = ['services', 'work', 'process', 'studio'];
+        var currentId = '';
+        for (var i = 0; i < sections.length; i++) {
+          var sec = $(sections[i]);
+          if (sec && sec.offsetTop <= marker) {
+            currentId = sections[i];
+          }
+        }
+        document.querySelectorAll('.desktop-nav .nav-link').forEach(function (link) {
+          var href = link.getAttribute('href');
+          link.classList.toggle('is-active', href === '#' + currentId);
+        });
+      }
+
+      function initSpotlight() {
+        if (!window.matchMedia('(hover: hover)').matches) return;
+        document.querySelectorAll('.bento-card').forEach(function (card) {
+          card.addEventListener('pointermove', function (e) {
+            var rect = card.getBoundingClientRect();
+            card.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
+            card.style.setProperty('--my', (e.clientY - rect.top) + 'px');
+          });
+        });
+      }
+
+      function initReveal() {
+        var nodes = document.querySelectorAll('.reveal');
+        if (!nodes.length) return;
+        if (!('IntersectionObserver' in window)) {
+          nodes.forEach(function (n) { n.classList.add('is-visible'); });
+          return;
+        }
+        var obs = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              obs.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+        nodes.forEach(function (n) { obs.observe(n); });
+      }
+
+      function renderDrawer(id) {
+        var project = PROJECTS[id];
+        if (!project) return;
+        var d = dict();
+        var data = project[currentLang] || project.id;
+
+        $('drawerMeta').textContent = project.meta;
+        $('drawerTitle').textContent = data.title;
+        $('drawerSummary').textContent = data.summary;
+        $('lblDrawerCat').textContent = d['drawer.lblCat'];
+        $('lblDrawerStatus').textContent = d['drawer.lblStatus'];
+        $('lblDrawerStack').textContent = d['drawer.lblStack'];
+        $('lblDrawerRole').textContent = d['drawer.lblRole'];
+        $('lblDrawerCtx').textContent = d['drawer.lblCtx'];
+        $('lblDrawerArch').textContent = d['drawer.lblArch'];
+        $('lblDrawerOut').textContent = d['drawer.lblOut'];
+
+        $('drawerCat').textContent = data.cat;
+        $('drawerStatus').textContent = data.status;
+        $('drawerStack').textContent = data.stack;
+        $('drawerRole').textContent = data.role;
+        $('drawerCtx').textContent = data.ctx;
+        $('drawerOutcome').textContent = data.outcome;
+
+        var list = $('drawerPoints');
+        list.innerHTML = '';
+        data.points.forEach(function (pt) {
+          var li = document.createElement('li');
+          li.textContent = pt;
+          list.appendChild(li);
+        });
+      }
+
+      function openDrawer(id, triggerEl) {
+        if (!PROJECTS[id]) return;
+        activeProjectId = id;
+        lastFocusedTrigger = triggerEl || document.activeElement;
+        renderDrawer(id);
+        $('drawerBackdrop').classList.add('is-open');
+        $('drawerBackdrop').setAttribute('aria-hidden', 'false');
+        $('projectDrawer').classList.add('is-open');
+        $('projectDrawer').setAttribute('aria-hidden', 'false');
+        $('drawerBody').scrollTop = 0;
+        syncBodyLock();
+        setTimeout(function () { $('drawerClose').focus(); }, 60);
+      }
+
+      function closeDrawer() {
+        if (!activeProjectId) return;
+        activeProjectId = null;
+        $('drawerBackdrop').classList.remove('is-open');
+        $('drawerBackdrop').setAttribute('aria-hidden', 'true');
+        $('projectDrawer').classList.remove('is-open');
+        $('projectDrawer').setAttribute('aria-hidden', 'true');
+        syncBodyLock();
+        if (lastFocusedTrigger && typeof lastFocusedTrigger.focus === 'function') {
+          lastFocusedTrigger.focus();
+        }
+      }
+
+      function buildBriefText(data) {
+        if (currentLang === 'en') {
+          return [
+            'Hello DS Digital Integrasi,',
+            '',
+            'Name: ' + data.name,
+            'Email: ' + data.email,
+            'Organization: ' + (data.org || '-'),
+            'Scope: ' + data.scopeLabel,
+            '',
+            'Project Summary:',
+            data.brief
+          ].join('\n');
+        }
+        return [
+          'Halo DS Digital Integrasi,',
+          '',
+          'Nama: ' + data.name,
+          'Email: ' + data.email,
+          'Organisasi: ' + (data.org || '-'),
+          'Layanan: ' + data.scopeLabel,
+          '',
+          'Ringkasan Kebutuhan:',
+          data.brief
+        ].join('\n');
+      }
+
+      function renderBriefOutput(data) {
+        var select = $('serviceScope');
+        var scopeLabel = data.scopeValue;
+        if (select) {
+          for (var i = 0; i < select.options.length; i++) {
+            if (select.options[i].value === data.scopeValue) {
+              scopeLabel = select.options[i].textContent;
+              break;
+            }
+          }
+        }
+        var payload = {
+          name: data.name,
+          email: data.email,
+          org: data.org,
+          scopeValue: data.scopeValue,
+          scopeLabel: scopeLabel,
+          brief: data.brief
+        };
+        var text = buildBriefText(payload);
+        $('briefPreview').textContent = text;
+        $('sendWaBtn').setAttribute('href', 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(text));
+        var subject = (currentLang === 'en' ? 'Project Inquiry: ' : 'Konsultasi Proyek: ') + scopeLabel;
+        $('sendMailBtn').setAttribute('href', 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(text));
+        $('briefResult').classList.add('is-visible');
+      }
+
+      function bindEvents() {
+        var themeToggle = $('themeToggle');
+        if (themeToggle) themeToggle.addEventListener('click', toggleTheme);
+
+        document.querySelectorAll('[data-lang-switch]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            applyLang(btn.getAttribute('data-lang-switch'));
+          });
+        });
+
+        var mobileToggle = $('mobileToggle');
+        if (mobileToggle) {
+          mobileToggle.addEventListener('click', function () {
+            var isOpen = $('mobileMenu').classList.contains('is-open');
+            setMobileMenu(!isOpen);
+          });
+        }
+
+        document.querySelectorAll('#mobileMenu a').forEach(function (link) {
+          link.addEventListener('click', function () { setMobileMenu(false); });
+        });
+
+        document.querySelectorAll('.filter-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var filter = btn.getAttribute('data-filter');
+            document.querySelectorAll('.filter-btn').forEach(function (b) {
+              b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+            });
+            document.querySelectorAll('.project-card').forEach(function (card) {
+              var cat = card.getAttribute('data-category');
+              card.hidden = filter !== 'all' && cat !== filter;
+            });
+          });
+        });
+
+        document.querySelectorAll('.project-card').forEach(function (card) {
+          card.addEventListener('click', function () {
+            openDrawer(card.getAttribute('data-project-id'), card);
+          });
+        });
+
+        $('drawerClose').addEventListener('click', closeDrawer);
+        $('drawerCloseFoot').addEventListener('click', closeDrawer);
+        $('drawerBackdrop').addEventListener('click', closeDrawer);
+
+        $('drawerCta').addEventListener('click', function () {
+          var proj = activeProjectId ? PROJECTS[activeProjectId] : null;
+          closeDrawer();
+          if (proj && $('serviceScope')) {
+            $('serviceScope').value = proj.scopeValue;
+          }
+          var contactEl = $('contact');
+          if (contactEl) contactEl.scrollIntoView({ behavior: 'smooth' });
+          setTimeout(function () {
+            if ($('senderName')) $('senderName').focus({ preventScroll: true });
+          }, 420);
+        });
+
+        document.querySelectorAll('.faq-trigger').forEach(function (trigger) {
+          trigger.addEventListener('click', function () {
+            var item = trigger.closest('.faq-item');
+            if (!item) return;
+            var willOpen = !item.classList.contains('is-open');
+            document.querySelectorAll('.faq-item').forEach(function (other) {
+              other.classList.remove('is-open');
+              var t = other.querySelector('.faq-trigger');
+              if (t) t.setAttribute('aria-expanded', 'false');
+            });
+            if (willOpen) {
+              item.classList.add('is-open');
+              trigger.setAttribute('aria-expanded', 'true');
+            }
+          });
+        });
+
+        document.querySelectorAll('[data-copy]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            copyText(btn.getAttribute('data-copy') || '');
+          });
+        });
+
+        $('copyBriefBtn').addEventListener('click', function () {
+          copyText($('briefPreview').textContent || '');
+        });
+
+        var form = $('inquiryForm');
+        if (form) {
+          form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var name = $('senderName').value.trim();
+            var email = $('senderEmail').value.trim();
+            var org = $('senderOrg').value.trim();
+            var scopeValue = $('serviceScope').value;
+            var brief = $('projectBrief').value.trim();
+
+            var validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+            $('fieldName').classList.toggle('has-error', name.length === 0);
+            $('fieldEmail').classList.toggle('has-error', !validEmail);
+            $('fieldBrief').classList.toggle('has-error', brief.length < 10);
+
+            if (!name.length || !validEmail || brief.length < 10) return;
+
+            lastBriefData = {
+              name: name,
+              email: email,
+              org: org,
+              scopeValue: scopeValue,
+              brief: brief
+            };
+            renderBriefOutput(lastBriefData);
+            $('briefResult').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          });
+
+          ['senderName', 'senderEmail', 'projectBrief'].forEach(function (id) {
+            var el = $(id);
+            if (!el) return;
+            el.addEventListener('input', function () {
+              var parent = el.closest('.field');
+              if (parent) parent.classList.remove('has-error');
+            });
+          });
+        }
+
+        window.addEventListener('scroll', updateScrollUI, { passive: true });
+        window.addEventListener('resize', function () {
+          if (window.innerWidth > 860 && $('mobileMenu').classList.contains('is-open')) {
+            setMobileMenu(false);
+          }
+        });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') {
+            if (activeProjectId) closeDrawer();
+            else if ($('mobileMenu').classList.contains('is-open')) setMobileMenu(false);
+          }
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        var yearEl = $('yearNow');
+        if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+        updateClock();
+        setInterval(updateClock, 30000);
+        applyTheme(document.documentElement.getAttribute('data-theme') || 'light');
+        applyLang(currentLang);
+        bindEvents();
+        initSpotlight();
+        initReveal();
+        updateScrollUI();
+        refreshIcons();
+      });
+
+      window.addEventListener('load', refreshIcons);
+    })();
+  </script>
 </body>
 </html>
