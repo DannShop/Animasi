@@ -1499,22 +1499,25 @@
       const groupedAdj = new Map();
 
       jrnRows.forEach((r) => {
-        // admin.js mengirim "ref" sebagai nomor bukti
-        const txId = String(r.ref || r.tx_id || r.id || "").trim();
-        if (!txId) return;
-        const isAjp = String(r.type || "").toUpperCase() === "AJP" || /^AJP/i.test(txId);
+        const isAjp = String(r.type || "REGULAR").toUpperCase() === "AJP";
         const map = isAjp ? groupedAdj : groupedReg;
 
-        if (!map.has(txId)) {
-          map.set(txId, {
-            id: txId,
-            date: r.date || "2026-12-31",
-            category: r.category || (isAjp ? "AJP" : "Aset"),
-            desc: r.description || txId,
+        // Kelompokkan baris berdasarkan tanggal + deskripsi transaksi
+        const dateStr = String(r.date || "2026-12-31").trim();
+        const descStr = String(r.description || r.id || "").trim();
+        const groupKey = `${dateStr}__${descStr}`;
+
+        if (!map.has(groupKey)) {
+          map.set(groupKey, {
+            id: String(r.id || `TX-${map.size + 1}`).trim(),
+            date: dateStr,
+            category: r.category || (isAjp ? "AJP" : "Umum"),
+            desc: descStr,
             lines: []
           });
         }
-        map.get(txId).lines.push({
+
+        map.get(groupKey).lines.push({
           code: String(r.account_code || "").trim(),
           debit: Number(r.debit) || 0,
           credit: Number(r.credit) || 0
