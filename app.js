@@ -3,6 +3,7 @@
  *  DS DIGITAL STUDIO — ACCOUNTING ENGINE & UI CONTROLLER
  *  Pure Vanilla ES6+ | Zero build step | Balanced double-entry
  *  Includes: Supabase Live Sync + Mobile/Tablet Responsive 3D
+ *  Fixed: 100% Dynamic Account Resolver (Custom CoA Safe)
  * ============================================================
  */
 
@@ -58,6 +59,36 @@
     }, 3200);
   };
 
+  // ---------- Dynamic Account Resolver (100% Aman untuk Custom CoA) ----------
+  const isPriveAcc = (acc) =>
+    !!acc && (
+      acc.code === "312" ||
+      acc.code === "3120" ||
+      (acc.group === "Ekuitas" && (/prive|drawing|withdraw/i.test(acc.name || "") || acc.normal === "D"))
+    );
+
+  const isModalAcc = (acc) =>
+    !!acc && (
+      acc.code === "311" ||
+      acc.code === "3110" ||
+      (acc.group === "Ekuitas" && !isPriveAcc(acc) && (/modal|capital|equity/i.test(acc.name || "") || acc.normal === "K"))
+    );
+
+  const findAcc = (coa, predicate, fallbackCode) =>
+    coa.find(predicate) || coa.find((a) => a.code === fallbackCode) || null;
+
+  const resolveKeyAccounts = (coa) => ({
+    kas: findAcc(coa, (a) => a.group === "Aset" && /\bkas\b|cash/i.test(a.name), "111"),
+    pendapatan: findAcc(coa, (a) => a.group === "Pendapatan", "411"),
+    bebanGaji: findAcc(coa, (a) => a.group === "Beban" && /gaji|salary|upah/i.test(a.name), "511"),
+    bebanSewa: findAcc(coa, (a) => a.group === "Beban" && /sewa|rent/i.test(a.name), "514"),
+    sewaDibayarDimuka: findAcc(coa, (a) => a.group === "Aset" && /sewa/i.test(a.name), "114"),
+    bebanPerlengkapan: findAcc(coa, (a) => a.group === "Beban" && /perlengkapan|suppl/i.test(a.name), "515"),
+    perlengkapan: findAcc(coa, (a) => a.group === "Aset" && /perlengkapan|suppl/i.test(a.name), "113"),
+    modal: findAcc(coa, isModalAcc, "311"),
+    prive: findAcc(coa, isPriveAcc, "312")
+  });
+
   // ---------- Application State ----------
   const cloneData = (src) => JSON.parse(JSON.stringify(src));
 
@@ -84,7 +115,7 @@
     dialIndex: 0,
     activeRoom: "jurnal",
     journalFilter: "ALL",    // 'ALL' | 'REG' | 'AJP'
-    ledgerCode: "1110",
+    ledgerCode: "111",
     lajurView: "AJP",        // 'AJP' | 'SHEET'
     reportTab: "LR",         // 'LR' | 'EKUITAS' | 'NERACA'
     isClosed: false,
@@ -92,35 +123,39 @@
     activeStepIdx: 0
   };
 
-  // ---------- Simulator Definition (Always Keeps Double-Entry Balanced) ----------
-  const SIM_ITEMS = [
-    { key: "revDelta", label: "Pendapatan Jasa", min: -5000000, max: 15000000, step: 500000, baseCode: "4110", contra: "Kas (1110)" },
-    { key: "salaryDelta", label: "Beban Gaji", min: -2000000, max: 8000000, step: 250000, baseCode: "6110", contra: "Kas (1110)" },
-    { key: "rentUsedDelta", label: "Beban Sewa", min: -1000000, max: 5000000, step: 250000, baseCode: "6120", contra: "Sewa Dibayar di Muka (1140)" },
-    { key: "supplyUsedDelta", label: "Perlengkapan", min: -700000, max: 1800000, step: 100000, baseCode: "6140", contra: "Perlengkapan Studio (1130)" },
-    { key: "priveDelta", label: "Prive", min: -1000000, max: 5000000, step: 250000, baseCode: "3120", contra: "Kas (1110)" }
-  ];
+  // ---------- Simulator Definition (Dynamic CoA) ----------
+  const getSimItems = (coa) => {
+    const k = resolveKeyAccounts(coa);
+    const lbl = (acc, fb) => acc ? `${acc.name} (${acc.code})` : fb;
+    return [
+      { key: "revDelta", label: "Pendapatan Jasa", min: -5000000, max: 15000000, step: 500000, acc: k.pendapatan, contra: lbl(k.kas, "Kas") },
+      { key: "salaryDelta", label: "Beban Gaji", min: -2000000, max: 8000000, step: 250000, acc: k.bebanGaji, contra: lbl(k.kas, "Kas") },
+      { key: "rentUsedDelta", label: "Beban Sewa", min: -1000000, max: 5000000, step: 250000, acc: k.bebanSewa, contra: lbl(k.sewaDibayarDimuka, "Sewa Dibayar di Muka") },
+      { key: "supplyUsedDelta", label: "Perlengkapan", min: -700000, max: 1800000, step: 100000, acc: k.bebanPerlengkapan, contra: lbl(k.perlengkapan, "Perlengkapan Studio") },
+      { key: "priveDelta", label: "Prive", min: -1000000, max: 5000000, step: 250000, acc: k.prive, contra: lbl(k.kas, "Kas") }
+    ];
+  };
 
-  // Build transactions with optional simulation deltas (strict double-entry)
   const buildEffectiveTx = (simObj) => {
     const reg = cloneData(state.base.regularTx);
     const adj = cloneData(state.base.adjTx);
+    const keys = resolveKeyAccounts(state.base.coa);
 
-    const pushDelta = (target, id, desc, codeD, codeK, amount) => {
-      if (!amount) return;
+    const pushDelta = (target, id, desc, accD, accK, amount) => {
+      if (!amount || !accD || !accK) return;
       if (amount > 0) {
-        target.push({ id, date: "2026-12-31", category: "Simulasi", desc, lines: [{ code: codeD, debit: amount, credit: 0 }, { code: codeK, debit: 0, credit: amount }] });
+        target.push({ id, date: "2026-12-31", category: "Simulasi", desc, lines: [{ code: accD.code, debit: amount, credit: 0 }, { code: accK.code, debit: 0, credit: amount }] });
       } else {
         const abs = Math.abs(amount);
-        target.push({ id, date: "2026-12-31", category: "Simulasi", desc, lines: [{ code: codeK, debit: abs, credit: 0 }, { code: codeD, debit: 0, credit: abs }] });
+        target.push({ id, date: "2026-12-31", category: "Simulasi", desc, lines: [{ code: accK.code, debit: abs, credit: 0 }, { code: accD.code, debit: 0, credit: abs }] });
       }
     };
 
-    pushDelta(reg, "SIM-REV", "Simulasi perubahan Pendapatan Jasa", "1110", "4110", simObj.revDelta);
-    pushDelta(reg, "SIM-SAL", "Simulasi perubahan Beban Gaji", "6110", "1110", simObj.salaryDelta);
-    pushDelta(reg, "SIM-PRV", "Simulasi perubahan Prive Pemilik", "3120", "1110", simObj.priveDelta);
-    pushDelta(adj, "SIM-RNT", "Simulasi pemakaian Sewa Dibayar di Muka", "6120", "1140", simObj.rentUsedDelta);
-    pushDelta(adj, "SIM-SUP", "Simulasi pemakaian Perlengkapan Studio", "6140", "1130", simObj.supplyUsedDelta);
+    pushDelta(reg, "SIM-REV", "Simulasi perubahan Pendapatan Jasa", keys.kas, keys.pendapatan, simObj.revDelta);
+    pushDelta(reg, "SIM-SAL", "Simulasi perubahan Beban Gaji", keys.bebanGaji, keys.kas, simObj.salaryDelta);
+    pushDelta(reg, "SIM-PRV", "Simulasi perubahan Prive Pemilik", keys.prive, keys.kas, simObj.priveDelta);
+    pushDelta(adj, "SIM-RNT", "Simulasi pemakaian Sewa Dibayar di Muka", keys.bebanSewa, keys.sewaDibayarDimuka, simObj.rentUsedDelta);
+    pushDelta(adj, "SIM-SUP", "Simulasi pemakaian Perlengkapan Studio", keys.bebanPerlengkapan, keys.perlengkapan, simObj.supplyUsedDelta);
 
     return { reg, adj };
   };
@@ -129,6 +164,12 @@
   const computeAccounting = (regTx, adjTx) => {
     const coaMap = {};
     state.base.coa.forEach((a) => { coaMap[a.code] = a; });
+
+    const keys = resolveKeyAccounts(state.base.coa);
+    const modalAcc = keys.modal || { code: "311", name: "Modal", group: "Ekuitas", normal: "K" };
+    const priveAcc = keys.prive || { code: "312", name: "Prive", group: "Ekuitas", normal: "D" };
+    const modalCode = modalAcc.code;
+    const priveCode = priveAcc.code;
 
     const initBalances = () => {
       const m = {};
@@ -191,10 +232,9 @@
       });
     });
 
-    // Helper: split balance into D / K columns respecting normal side (even if negative)
     const toDK = (code, val) => {
       const acc = coaMap[code];
-      if (!val) return { d: 0, k: 0 };
+      if (!acc || !val) return { d: 0, k: 0 };
       if (acc.normal === "D") return val >= 0 ? { d: val, k: 0 } : { d: 0, k: Math.abs(val) };
       return val >= 0 ? { d: 0, k: val } : { d: Math.abs(val), k: 0 };
     };
@@ -220,12 +260,12 @@
     const totalExp = expItems.reduce((s, x) => s + x.val, 0);
     const netIncome = totalRev - totalExp;
 
-    // Equity Changes
-    const modalAwal = nsd["3110"] || 0;
-    const prive = nsd["3120"] || 0;
+    // Equity Changes (Dynamic Modal & Prive)
+    const modalAwal = nsd[modalCode] || 0;
+    const prive = state.base.coa.filter(isPriveAcc).reduce((s, a) => s + (nsd[a.code] || 0), 0);
     const modalAkhir = modalAwal + netIncome - prive;
 
-    // Balance Sheet (contra-asset 1215 reduces Net Assets)
+    // Balance Sheet (contra-asset reduces Net Assets)
     const assetGrossItems = state.base.coa.filter((a) => a.group === "Aset" && a.normal === "D").map((a) => ({ ...a, val: nsd[a.code] }));
     const contraAssetItems = state.base.coa.filter((a) => a.group === "Aset" && a.normal === "K").map((a) => ({ ...a, val: nsd[a.code] }));
     const liabItems = state.base.coa.filter((a) => a.group === "Liabilitas").map((a) => ({ ...a, val: nsd[a.code] }));
@@ -236,14 +276,14 @@
     const totalLiab = liabItems.reduce((s, x) => s + x.val, 0);
     const totalLiabEquity = totalLiab + modalAkhir;
 
-    // Closing Journal (4 standard entries)
+    // Closing Journal (4 standard entries, dynamic codes)
     const closingEntries = [];
     if (totalRev !== 0) {
       closingEntries.push({
         id: "JP-01", desc: "Menutup akun Pendapatan ke Ikhtisar Laba Rugi",
         lines: [
           ...revItems.filter((x) => x.val !== 0).map((x) => ({ name: x.name, code: x.code, debit: x.val, credit: 0 })),
-          { name: "Ikhtisar Laba Rugi", code: "3990", debit: 0, credit: totalRev }
+          { name: "Ikhtisar Laba Rugi", code: "399", debit: 0, credit: totalRev }
         ]
       });
     }
@@ -251,7 +291,7 @@
       closingEntries.push({
         id: "JP-02", desc: "Menutup akun Beban ke Ikhtisar Laba Rugi",
         lines: [
-          { name: "Ikhtisar Laba Rugi", code: "3990", debit: totalExp, credit: 0 },
+          { name: "Ikhtisar Laba Rugi", code: "399", debit: totalExp, credit: 0 },
           ...expItems.filter((x) => x.val !== 0).map((x) => ({ name: x.name, code: x.code, debit: 0, credit: x.val }))
         ]
       });
@@ -260,16 +300,16 @@
       closingEntries.push({
         id: "JP-03", desc: "Menutup Laba Bersih ke Modal Pemilik",
         lines: [
-          { name: "Ikhtisar Laba Rugi", code: "3990", debit: netIncome, credit: 0 },
-          { name: "Modal Pemilik", code: "3110", debit: 0, credit: netIncome }
+          { name: "Ikhtisar Laba Rugi", code: "399", debit: netIncome, credit: 0 },
+          { name: modalAcc.name, code: modalCode, debit: 0, credit: netIncome }
         ]
       });
     } else {
       closingEntries.push({
         id: "JP-03", desc: "Menutup Rugi Bersih ke Modal Pemilik",
         lines: [
-          { name: "Modal Pemilik", code: "3110", debit: Math.abs(netIncome), credit: 0 },
-          { name: "Ikhtisar Laba Rugi", code: "3990", debit: 0, credit: Math.abs(netIncome) }
+          { name: modalAcc.name, code: modalCode, debit: Math.abs(netIncome), credit: 0 },
+          { name: "Ikhtisar Laba Rugi", code: "399", debit: 0, credit: Math.abs(netIncome) }
         ]
       });
     }
@@ -277,18 +317,18 @@
       closingEntries.push({
         id: "JP-04", desc: "Menutup akun Prive ke Modal Pemilik",
         lines: [
-          { name: "Modal Pemilik", code: "3110", debit: prive, credit: 0 },
-          { name: "Prive", code: "3120", debit: 0, credit: prive }
+          { name: modalAcc.name, code: modalCode, debit: prive, credit: 0 },
+          { name: priveAcc.name, code: priveCode, debit: 0, credit: prive }
         ]
       });
     }
 
-    // Post-Closing Trial Balance (NSSP)
+    // Post-Closing Trial Balance (NSSP) — Exclude Pendapatan, Beban, and Prive; use Modal Akhir!
     const nsspRows = [];
     let nsspD = 0, nsspK = 0;
     state.base.coa.forEach((a) => {
-      if (a.group === "Pendapatan" || a.group === "Beban" || a.code === "3120") return;
-      const val = a.code === "3110" ? modalAkhir : nsd[a.code];
+      if (a.group === "Pendapatan" || a.group === "Beban" || isPriveAcc(a)) return;
+      const val = a.code === modalCode ? modalAkhir : nsd[a.code];
       if (!val) return;
       const { d, k } = toDK(a.code, val);
       nsspD += d; nsspK += k;
@@ -379,9 +419,9 @@
           <rect x="30" y="72" width="220" height="12" rx="6" fill="#CBD5E1"/>
           <rect x="30" y="98" width="180" height="12" rx="6" fill="#E2E8F0"/>
           <rect x="30" y="150" width="230" height="60" rx="12" fill="#EDF4FB"/>
-          <text x="48" y="188" font-family="JetBrains Mono" font-size="22" font-weight="700" fill="#1B2A4A">Rp22.000.000</text>
+          <text x="48" y="188" font-family="JetBrains Mono" font-size="22" font-weight="700" fill="#1B2A4A">Rp35.000.000</text>
           <rect x="30" y="232" width="230" height="60" rx="12" fill="#ECFDF5"/>
-          <text x="48" y="270" font-family="JetBrains Mono" font-size="22" font-weight="700" fill="#065F46">Rp6.500.000</text>
+          <text x="48" y="270" font-family="JetBrains Mono" font-size="22" font-weight="700" fill="#065F46">Rp14.400.000</text>
         </g>
         <circle cx="880" cy="490" r="170" fill="#FF6B4A" opacity="0.16"/>
       </svg>`,
@@ -445,7 +485,6 @@
     $("#wtTitle").textContent = sc.title;
     $("#wtCaption").textContent = sc.caption;
 
-    // Portal laptop zooms in cleanly on last 30% of scroll (responsive for mobile & tablet)
     const portal = $("#wtPortalFrame");
     if (progress > 0.62) {
       const p = (progress - 0.62) / 0.38;
@@ -562,8 +601,10 @@
   };
 
   const getStageMetrics = (stageId) => {
+    const kasAcc = resolveKeyAccounts(state.base.coa).kas;
+    const kasBal = kasAcc ? (engine.nsd[kasAcc.code] || 0) : 0;
     if (stageId === "jurnal") return [`${engine.regTx.length} Transaksi`, `${engine.adjTx.length} AJP`, "Balanced D = K"];
-    if (stageId === "buku-besar") return [`${state.base.coa.length} Akun Aktif`, `Kas ${rpShort(engine.nsd["1110"])}`, "Saldo Berjalan Live"];
+    if (stageId === "buku-besar") return [`${state.base.coa.length} Akun Aktif`, `Kas ${rpShort(kasBal)}`, "Saldo Berjalan Live"];
     if (stageId === "nssb") return [`D ${rpShort(engine.nssbTot.td)}`, `K ${rpShort(engine.nssbTot.tk)}`, `Selisih ${rp(engine.nssbTot.diff)}`];
     if (stageId === "lajur") return [`AJP ${rpShort(engine.ajpTotD)}`, `NSD ${rpShort(engine.nsdTot.td)}`, "10 Kolom Lengkap"];
     if (stageId === "laporan") return [`Laba ${rpShort(engine.netIncome)}`, `Modal ${rpShort(engine.modalAkhir)}`, `Neraca ${rpShort(engine.totalAssetsNet)}`];
@@ -584,7 +625,6 @@
     $$(".dial-node").forEach((node, i) => {
       const deg = i * angleStep;
       node.classList.toggle("active", i === state.dialIndex);
-      // Keep text upright as the turntable spins
       node.style.transform = `rotate(${deg}deg) translate(0, -${radius}px) rotate(${state.dialIndex * angleStep - deg}deg)`;
     });
 
@@ -598,12 +638,13 @@
 
   // ---------- 5. What-If Simulator Live ----------
   const renderSimulator = () => {
-    const item = SIM_ITEMS.find((x) => x.key === state.activeSimKey) || SIM_ITEMS[0];
-    const baseVal = baselineEngine.nsd[item.baseCode] || 0;
+    const simItems = getSimItems(state.base.coa);
+    const item = simItems.find((x) => x.key === state.activeSimKey) || simItems[0];
+    const baseVal = item.acc ? (baselineEngine.nsd[item.acc.code] || 0) : 0;
     const delta = state.simPreview[item.key] || 0;
     const previewVal = baseVal + delta;
 
-    $("#simChips").innerHTML = SIM_ITEMS.map((it) => `
+    $("#simChips").innerHTML = simItems.map((it) => `
       <button type="button" class="sim-chip ${it.key === item.key ? "active" : ""}" data-sim-key="${it.key}">${esc(it.label)}</button>
     `).join("");
 
@@ -623,7 +664,6 @@
     dTag.textContent = delta === 0 ? "Sesuai data awal" : `${delta > 0 ? "+" : ""}${rp(delta)} dari awal`;
     dTag.classList.toggle("neg", delta < 0);
 
-    // Live preview calculation
     const { reg, adj } = buildEffectiveTx(state.simPreview);
     const pv = computeAccounting(reg, adj);
     const netDiff = pv.netIncome - baselineEngine.netIncome;
@@ -634,7 +674,6 @@
     cDelta.textContent = netDiff === 0 ? "Sesuai data awal" : `${netDiff > 0 ? "+" : ""}${rp(netDiff)}`;
     cDelta.classList.toggle("neg", netDiff < 0);
 
-    // SVG Donut Ring (Assets, Net Income, Expenses, Liabilities)
     const segs = [
       { val: Math.max(0, pv.totalAssetsNet), color: "#1B2A4A" },
       { val: Math.max(0, pv.netIncome), color: "#0D9488" },
@@ -711,11 +750,13 @@
     actions.innerHTML = "";
 
     if (room.id === "bukti") {
+      const firstCode = state.base.coa[0]?.code || "-";
+      const lastCode = state.base.coa[state.base.coa.length - 1]?.code || "-";
       body.innerHTML = `
         <div class="summary-grid-4">
           <div class="summary-box"><span>Transaksi Reguler</span><strong>${engine.regTx.length}</strong><small>Dasar NSSB ${rpShort(engine.nssbTot.td)}</small></div>
           <div class="summary-box"><span>Penyesuaian (AJP)</span><strong>${engine.adjTx.length}</strong><small>Total AJP ${rpShort(engine.ajpTotD)}</small></div>
-          <div class="summary-box"><span>Jumlah Akun (CoA)</span><strong>${state.base.coa.length}</strong><small>Kode 1110 – 6160</small></div>
+          <div class="summary-box"><span>Jumlah Akun (CoA)</span><strong>${state.base.coa.length}</strong><small>Kode ${esc(firstCode)} – ${esc(lastCode)}</small></div>
           <div class="summary-box"><span>Validasi Sistem</span><strong>${engine.isBalanced ? "Balanced" : "Cek"}</strong><small>Selisih akhir ${rp(engine.nsspD - engine.nsspK)}</small></div>
         </div>
         <p style="margin:0;color:var(--muted);font-size:0.88rem;line-height:1.6;">
@@ -807,7 +848,7 @@
     } else if (room.id === "lajur") {
       actions.innerHTML = `
         <div class="sub-tabs">
-          <button type="button" class="sub-tab ${state.lajurView === "AJP" ? "active" : ""}" data-lv="AJP">5 Jurnal AJP</button>
+          <button type="button" class="sub-tab ${state.lajurView === "AJP" ? "active" : ""}" data-lv="AJP">${engine.adjTx.length} Jurnal AJP</button>
           <button type="button" class="sub-tab ${state.lajurView === "SHEET" ? "active" : ""}" data-lv="SHEET">Neraca Lajur 10 Kolom</button>
         </div>`;
 
@@ -954,7 +995,7 @@
         </tr>`).join("")).join("");
 
       const nominalPreview = state.base.coa
-        .filter((a) => a.group === "Pendapatan" || a.group === "Beban" || a.code === "3120")
+        .filter((a) => a.group === "Pendapatan" || a.group === "Beban" || isPriveAcc(a))
         .map((a) => `<tr class="${state.isClosed ? "row-closed" : ""}">
           <td class="mono">${a.code}</td><td>${esc(a.name)}</td><td>${esc(a.group)}</td>
           <td class="num">${state.isClosed ? "Rp0" : rp(engine.nsd[a.code])}</td>
@@ -1023,7 +1064,6 @@
       </tr>`;
     }).join("");
 
-    // Compute delta on A = L + E
     let dA = 0, dL = 0, dE = 0;
     tx.lines.forEach((l) => {
       const acc = engine.coaMap[l.code];
@@ -1098,7 +1138,6 @@
     return res;
   };
 
-  // "Rp1.000.000", "1,000,000", "1.000,50" -> Number
   const parseAmount = (v) => {
     if (typeof v === "number") return Number.isFinite(v) ? v : 0;
     let s = String(v ?? "").replace(/rp\.?/i, "").replace(/,-\s*$/, "").replace(/[^\d.,-]/g, "");
@@ -1108,7 +1147,6 @@
     return Number(s) || 0;
   };
 
-  // Sel tanggal Excel terbaca sebagai angka serial (mis. 46357)
   const toIsoDate = (v) => {
     const d = typeof v === "number" ? window.XLSX?.SSF?.parse_date_code(v) : null;
     if (!d) return v;
@@ -1159,7 +1197,6 @@
     }
 
     const testEng = computeAccounting(regTx, adjTx);
-    // Baris dengan akun tak dikenal akan diabaikan engine, jadi tolak
     state.pendingImport = unknown.size ? null : { regTx, adjTx };
     confirmBtn.disabled = unknown.size > 0;
 
@@ -1254,7 +1291,6 @@
         wtTicking = true;
       }
 
-      // Active section tracker for navbar & stepper
       const mid = window.scrollY + window.innerHeight * 0.35;
       STEP_SECTIONS.forEach((sel, i) => {
         const el = $(sel);
@@ -1270,14 +1306,12 @@
 
   // ---------- Wire All Events ----------
   const bindEvents = () => {
-    // Mobile menu
     $("#btnToggleMenu").addEventListener("click", () => {
       const m = $("#mobileNav");
       m.hidden = !m.hidden;
     });
     $$("#mobileNav a").forEach((a) => a.addEventListener("click", () => { $("#mobileNav").hidden = true; }));
 
-    // Catalog toggles & delegation
     $("#modeTxBtn").addEventListener("click", () => {
       state.catalogMode = "tx";
       $("#modeTxBtn").classList.add("active");
@@ -1308,7 +1342,6 @@
       }
     });
 
-    // Rotating dial
     $("#dialBtnPrev").addEventListener("click", () => {
       state.dialIndex = (state.dialIndex - 1 + state.base.cycleStages.length) % state.base.cycleStages.length;
       updateDialActive();
@@ -1330,7 +1363,6 @@
       $("#inspectorCard").scrollIntoView({ behavior: "smooth", block: "start" });
     });
 
-    // What-If simulator
     $("#simChips").addEventListener("click", (e) => {
       const chip = e.target.closest("[data-sim-key]");
       if (!chip) return;
@@ -1353,7 +1385,6 @@
       toast("Simulasi dikembalikan ke angka awal.");
     });
 
-    // Blueprint SVG + Inspector Delegation
     $("#floorplanSvg").addEventListener("click", (e) => {
       const g = e.target.closest("[data-room-id]");
       if (!g) return;
@@ -1377,7 +1408,6 @@
       }
     });
 
-    // Drawer & Modal
     $("#drawerClose").addEventListener("click", closeDrawer);
     $("#drawerBackdrop").addEventListener("click", closeDrawer);
     $("#btnOpenImport").addEventListener("click", openModal);
@@ -1424,7 +1454,6 @@
       toast("Kembali menggunakan data default dari data.js.");
     });
 
-    // Footer Actions
     $("#btnDownloadCsv").addEventListener("click", exportTemplateCsv);
     $("#btnModalDownloadCsv").addEventListener("click", exportTemplateCsv);
     $("#btnPrintSummary").addEventListener("click", () => window.print());
@@ -1438,7 +1467,6 @@
       toast("Seluruh simulasi & cache data di-reset.");
     });
 
-    // Keynote Stepper & Keyboard Arrows
     $("#stepperPrev").addEventListener("click", () => jumpStep(state.activeStepIdx - 1));
     $("#stepperNext").addEventListener("click", () => jumpStep(state.activeStepIdx + 1));
 
@@ -1476,10 +1504,8 @@
       const jrnRows = jrnRes.data || [];
       if (!accRows.length || !jrnRows.length) return;
 
-      // row_id opsional: urutkan di sisi client supaya query tidak gagal
       jrnRows.sort((x, y) => String(x.date).localeCompare(String(y.date)) || (x.row_id ?? 0) - (y.row_id ?? 0));
 
-      // Kolom yang kosong dilengkapi dari data.js
       const GROUPS = ["Aset", "Liabilitas", "Ekuitas", "Pendapatan", "Beban"];
       const defaults = new Map(window.DS_DATA.coa.map((a) => [a.code, a]));
       const coa = accRows.map((a) => {
@@ -1502,7 +1528,6 @@
         const isAjp = String(r.type || "REGULAR").toUpperCase() === "AJP";
         const map = isAjp ? groupedAdj : groupedReg;
 
-        // Kelompokkan baris berdasarkan tanggal + deskripsi transaksi
         const dateStr = String(r.date || "2026-12-31").trim();
         const descStr = String(r.description || r.id || "").trim();
         const groupKey = `${dateStr}__${descStr}`;
@@ -1524,7 +1549,6 @@
         });
       });
 
-      // Jangan timpa data lokal kalau data server tidak utuh
       const codes = new Set(coa.map((a) => a.code));
       const allTx = [...groupedReg.values(), ...groupedAdj.values()];
       const valid = allTx.length > 0 &&
@@ -1542,6 +1566,9 @@
       state.base.coa = coa;
       state.base.regularTx = Array.from(groupedReg.values());
       state.base.adjTx = Array.from(groupedAdj.values());
+      if (!coa.some((a) => a.code === state.ledgerCode)) {
+        state.ledgerCode = coa[0]?.code || "111";
+      }
       state.base.isCustom = true;
 
       refreshAll();
