@@ -1426,6 +1426,69 @@
     window.addEventListener("resize", () => updateDialActive());
   };
 
+ // ---------- Supabase Live Sync ----------
+  const syncFromSupabase = async () => {
+    const sb = window.createDsSupabaseClient ? window.createDsSupabaseClient() : null;
+    if (!sb) return;
+
+    try {
+      const [accRes, jrnRes] = await Promise.all([
+        sb.from("accounts").select("*").order("code", { ascending: true }),
+        sb.from("journal_lines").select("*").order("date", { ascending: true }).order("row_id", { ascending: true })
+      ]);
+
+      if (accRes.error) throw accRes.error;
+      if (jrnRes.error) throw jrnRes.error;
+
+      const accRows = accRes.data || [];
+      const jrnRows = jrnRes.data || [];
+      if (!accRows.length || !jrnRows.length) return;
+
+      // Map skema Supabase -> format state.base.coa
+      const coa = accRows.map((a) => ({
+        code: a.code,
+        name: a.name,
+        group: a.group_name,
+        normal: a.normal_balance
+      }));
+
+      // Kelompokkan journal_lines berdasarkan tx.id -> regularTx & adjTx
+      const groupedReg = new Map();
+      const groupedAdj = new Map();
+
+      jrnRows.forEach((r) => {
+        const isAjp = String(r.type || "REGULAR").toUpperCase() === "AJP";
+        const map = isAjp ? groupedAdj : groupedReg;
+        const txId = String(r.id || "").trim();
+        if (!txId) return;
+
+        if (!map.has(txId)) {
+          map.set(txId, {
+            id: txId,
+            date: r.date || "2026-12-31",
+            category: r.category || (isAjp ? "AJP" : "Aset"),
+            desc: r.description || txId,
+            lines: []
+          });
+        }
+        map.get(txId).lines.push({
+          code: r.account_code,
+          debit: Number(r.debit) || 0,
+          credit: Number(r.credit) || 0
+        });
+      });
+
+      state.base.coa = coa;
+      state.base.regularTx = Array.from(groupedReg.values());
+      state.base.adjTx = Array.from(groupedAdj.values());
+      state.base.isCustom = true;
+
+      refreshAll();
+    } catch (err) {
+      console.warn("Supabase sync dilewati, memakai data lokal:", err.message || err);
+    }
+  };
+
   // ---------- Boot ----------
   const init = () => {
     renderWalkthroughScenes();
@@ -1435,6 +1498,7 @@
     updateWalkthroughScroll();
     bindScrollEvents();
     bindEvents();
+    syncFromSupabase(); // Tarik data terbaru dari Supabase secara otomatis
   };
 
   if (document.readyState === "loading") {
