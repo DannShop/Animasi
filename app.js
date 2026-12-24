@@ -2,6 +2,7 @@
  * ============================================================
  *  DS DIGITAL STUDIO — ACCOUNTING ENGINE & UI CONTROLLER
  *  Pure Vanilla ES6+ | Zero build step | Balanced double-entry
+ *  Includes: Supabase Live Sync + Mobile/Tablet Responsive 3D
  * ============================================================
  */
 
@@ -444,12 +445,13 @@
     $("#wtTitle").textContent = sc.title;
     $("#wtCaption").textContent = sc.caption;
 
-    // Portal laptop zooms in cleanly on last 30% of scroll
+    // Portal laptop zooms in cleanly on last 30% of scroll (responsive for mobile & tablet)
     const portal = $("#wtPortalFrame");
     if (progress > 0.62) {
       const p = (progress - 0.62) / 0.38;
       const eased = p * p * (3 - 2 * p);
-      const scale = 0.72 + eased * 2.55;
+      const maxZoom = window.innerWidth <= 640 ? 1.15 : (window.innerWidth <= 1024 ? 1.75 : 2.55);
+      const scale = 0.72 + eased * maxZoom;
       portal.style.opacity = String(Math.min(1, p * 2.2));
       portal.style.transform = `scale(${scale.toFixed(3)})`;
     } else {
@@ -533,10 +535,17 @@
   };
 
   // ---------- 4. Meja Putar Siklus (Radial Dial + Morphing Color) ----------
+  const getDialRadius = () => {
+    const w = window.innerWidth;
+    if (w <= 640) return Math.min(126, Math.round(w * 0.33));
+    if (w <= 1024) return 200;
+    return 230;
+  };
+
   const renderDialWheel = () => {
     const stages = state.base.cycleStages;
     const n = stages.length;
-    const radius = window.innerWidth <= 640 ? 185 : 230;
+    const radius = getDialRadius();
     const angleStep = 360 / n;
 
     $("#dialWheel").innerHTML = stages.map((st, i) => {
@@ -554,7 +563,7 @@
 
   const getStageMetrics = (stageId) => {
     if (stageId === "jurnal") return [`${engine.regTx.length} Transaksi`, `${engine.adjTx.length} AJP`, "Balanced D = K"];
-    if (stageId === "buku-besar") return ["18 Akun Aktif", `Kas ${rpShort(engine.nsd["1110"])}`, "Saldo Berjalan Live"];
+    if (stageId === "buku-besar") return [`${state.base.coa.length} Akun Aktif`, `Kas ${rpShort(engine.nsd["1110"])}`, "Saldo Berjalan Live"];
     if (stageId === "nssb") return [`D ${rpShort(engine.nssbTot.td)}`, `K ${rpShort(engine.nssbTot.tk)}`, `Selisih ${rp(engine.nssbTot.diff)}`];
     if (stageId === "lajur") return [`AJP ${rpShort(engine.ajpTotD)}`, `NSD ${rpShort(engine.nsdTot.td)}`, "10 Kolom Lengkap"];
     if (stageId === "laporan") return [`Laba ${rpShort(engine.netIncome)}`, `Modal ${rpShort(engine.modalAkhir)}`, `Neraca ${rpShort(engine.totalAssetsNet)}`];
@@ -571,7 +580,7 @@
     dialSec.style.setProperty("--dial-accent", st.accent);
 
     $("#dialWheel").style.transform = `rotate(${-state.dialIndex * angleStep}deg)`;
-    const radius = window.innerWidth <= 640 ? 185 : 230;
+    const radius = getDialRadius();
     $$(".dial-node").forEach((node, i) => {
       const deg = i * angleStep;
       node.classList.toggle("active", i === state.dialIndex);
@@ -1075,18 +1084,36 @@
     toast("Template CSV berhasil diunduh.");
   };
 
-  const parseCsvLine = (line) => {
+  const parseCsvLine = (line, delim = ",") => {
     const res = [];
     let cur = "", inQ = false;
     for (let i = 0; i < line.length; i++) {
       const ch = line[i];
       if (ch === '"' && line[i + 1] === '"' && inQ) { cur += '"'; i++; }
       else if (ch === '"') inQ = !inQ;
-      else if (ch === "," && !inQ) { res.push(cur.trim()); cur = ""; }
+      else if (ch === delim && !inQ) { res.push(cur.trim()); cur = ""; }
       else cur += ch;
     }
     res.push(cur.trim());
     return res;
+  };
+
+  // "Rp1.000.000", "1,000,000", "1.000,50" -> Number
+  const parseAmount = (v) => {
+    if (typeof v === "number") return Number.isFinite(v) ? v : 0;
+    let s = String(v ?? "").replace(/rp\.?/i, "").replace(/,-\s*$/, "").replace(/[^\d.,-]/g, "");
+    if (/^-?\d{1,3}([.,]\d{3})+$/.test(s)) s = s.replace(/[.,]/g, "");
+    else if (s.lastIndexOf(",") > s.lastIndexOf(".")) s = s.replace(/\./g, "").replace(",", ".");
+    else s = s.replace(/,/g, "");
+    return Number(s) || 0;
+  };
+
+  // Sel tanggal Excel terbaca sebagai angka serial (mis. 46357)
+  const toIsoDate = (v) => {
+    const d = typeof v === "number" ? window.XLSX?.SSF?.parse_date_code(v) : null;
+    if (!d) return v;
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.y}-${pad(d.m)}-${pad(d.d)}`;
   };
 
   const handleParsedRows = (rawRows) => {
@@ -1107,7 +1134,7 @@
       if (!map.has(id)) {
         map.set(id, {
           id,
-          date: String(r.date || "2026-12-31").trim(),
+          date: String(toIsoDate(r.date) || "2026-12-31").trim(),
           category: String(r.category || (isAjp ? "AJP" : "Aset")).trim(),
           desc: String(r.description || id).trim(),
           lines: []
@@ -1115,8 +1142,8 @@
       }
       map.get(id).lines.push({
         code,
-        debit: Number(String(r.debit || 0).replace(/[^\d.-]/g, "")) || 0,
-        credit: Number(String(r.credit || 0).replace(/[^\d.-]/g, "")) || 0
+        debit: parseAmount(r.debit),
+        credit: parseAmount(r.credit)
       });
     });
 
@@ -1132,8 +1159,9 @@
     }
 
     const testEng = computeAccounting(regTx, adjTx);
-    state.pendingImport = { regTx, adjTx };
-    confirmBtn.disabled = false;
+    // Baris dengan akun tak dikenal akan diabaikan engine, jadi tolak
+    state.pendingImport = unknown.size ? null : { regTx, adjTx };
+    confirmBtn.disabled = unknown.size > 0;
 
     preview.innerHTML = `
       <strong>${regTx.length} Transaksi Reguler</strong> &amp; <strong>${adjTx.length} AJP</strong> terbaca.<br/>
@@ -1153,9 +1181,10 @@
       reader.onload = (e) => {
         const lines = String(e.target.result || "").split(/\r?\n/).filter((l) => l.trim());
         if (lines.length < 2) return;
-        const headers = parseCsvLine(lines[0]).map((h) => h.toLowerCase());
+        const delim = lines[0].split(";").length > lines[0].split(",").length ? ";" : ",";
+        const headers = parseCsvLine(lines[0], delim).map((h) => h.toLowerCase());
         const rows = lines.slice(1).map((line) => {
-          const vals = parseCsvLine(line);
+          const vals = parseCsvLine(line, delim);
           const obj = {};
           headers.forEach((h, i) => { obj[h] = vals[i] ?? ""; });
           return obj;
@@ -1366,7 +1395,10 @@
       dz.classList.remove("dragover");
       handleFileUpload(e.dataTransfer.files[0]);
     });
-    fi.addEventListener("change", (e) => handleFileUpload(e.target.files[0]));
+    fi.addEventListener("change", (e) => {
+      handleFileUpload(e.target.files[0]);
+      e.target.value = "";
+    });
 
     $("#btnConfirmImport").addEventListener("click", () => {
       if (!state.pendingImport) return;
@@ -1426,7 +1458,7 @@
     window.addEventListener("resize", () => updateDialActive());
   };
 
- // ---------- Supabase Live Sync ----------
+  // ---------- Supabase Live Sync ----------
   const syncFromSupabase = async () => {
     const sb = window.createDsSupabaseClient ? window.createDsSupabaseClient() : null;
     if (!sb) return;
@@ -1434,7 +1466,7 @@
     try {
       const [accRes, jrnRes] = await Promise.all([
         sb.from("accounts").select("*").order("code", { ascending: true }),
-        sb.from("journal_lines").select("*").order("date", { ascending: true }).order("row_id", { ascending: true })
+        sb.from("journal_lines").select("*").order("date", { ascending: true })
       ]);
 
       if (accRes.error) throw accRes.error;
@@ -1444,23 +1476,34 @@
       const jrnRows = jrnRes.data || [];
       if (!accRows.length || !jrnRows.length) return;
 
-      // Map skema Supabase -> format state.base.coa
-      const coa = accRows.map((a) => ({
-        code: a.code,
-        name: a.name,
-        group: a.group_name,
-        normal: a.normal_balance
-      }));
+      // row_id opsional: urutkan di sisi client supaya query tidak gagal
+      jrnRows.sort((x, y) => String(x.date).localeCompare(String(y.date)) || (x.row_id ?? 0) - (y.row_id ?? 0));
 
-      // Kelompokkan journal_lines berdasarkan tx.id -> regularTx & adjTx
+      // Kolom yang kosong dilengkapi dari data.js
+      const GROUPS = ["Aset", "Liabilitas", "Ekuitas", "Pendapatan", "Beban"];
+      const defaults = new Map(window.DS_DATA.coa.map((a) => [a.code, a]));
+      const coa = accRows.map((a) => {
+        const code = String(a.code || a.account_code || "").trim();
+        const def = defaults.get(code) || {};
+        const normal = String(a.normal_balance || def.normal || "").charAt(0).toUpperCase();
+        return {
+          code,
+          name: a.name || a.account_name || def.name || code,
+          group: GROUPS.includes(a.group_name) ? a.group_name : def.group,
+          normal: normal === "C" ? "K" : normal,
+          desc: def.desc || ""
+        };
+      });
+
       const groupedReg = new Map();
       const groupedAdj = new Map();
 
       jrnRows.forEach((r) => {
-        const isAjp = String(r.type || "REGULAR").toUpperCase() === "AJP";
-        const map = isAjp ? groupedAdj : groupedReg;
-        const txId = String(r.id || "").trim();
+        // admin.js mengirim "ref" sebagai nomor bukti
+        const txId = String(r.ref || r.tx_id || r.id || "").trim();
         if (!txId) return;
+        const isAjp = String(r.type || "").toUpperCase() === "AJP" || /^AJP/i.test(txId);
+        const map = isAjp ? groupedAdj : groupedReg;
 
         if (!map.has(txId)) {
           map.set(txId, {
@@ -1472,11 +1515,26 @@
           });
         }
         map.get(txId).lines.push({
-          code: r.account_code,
+          code: String(r.account_code || "").trim(),
           debit: Number(r.debit) || 0,
           credit: Number(r.credit) || 0
         });
       });
+
+      // Jangan timpa data lokal kalau data server tidak utuh
+      const codes = new Set(coa.map((a) => a.code));
+      const allTx = [...groupedReg.values(), ...groupedAdj.values()];
+      const valid = allTx.length > 0 &&
+        coa.every((a) => a.group && (a.normal === "D" || a.normal === "K")) &&
+        allTx.every((tx) =>
+          tx.lines.every((l) => codes.has(l.code)) &&
+          Math.abs(tx.lines.reduce((n, l) => n + l.debit - l.credit, 0)) < 0.01
+        );
+      if (!valid) {
+        console.warn("Data Supabase tidak lengkap/tidak balance, memakai data lokal.", { coa, allTx });
+        toast("Data Supabase belum sesuai format, pakai data lokal.");
+        return;
+      }
 
       state.base.coa = coa;
       state.base.regularTx = Array.from(groupedReg.values());
@@ -1498,7 +1556,7 @@
     updateWalkthroughScroll();
     bindScrollEvents();
     bindEvents();
-    syncFromSupabase(); // Tarik data terbaru dari Supabase secara otomatis
+    syncFromSupabase();
   };
 
   if (document.readyState === "loading") {
