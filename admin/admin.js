@@ -149,7 +149,7 @@
     pill.className = 'status-pill mono ' + (cache.journals.length === 0 ? '' : (balanced ? 'is-ok' : 'is-err'));
   }
 
-  // ---------- TAB AKUN (DAFTAR COA — TEMPAT EDIT UTAMA) ----------
+  // ---------- TAB AKUN (KODE, NAMA, KELOMPOK, SALDO NORMAL BISA DIEDIT SEMUA) ----------
   function renderAccounts() {
     var q = ($('accountsSearch').value || '').trim().toLowerCase();
     var rows = cache.accounts.filter(function (a) {
@@ -176,7 +176,7 @@
       }).join('');
 
       return '<tr data-acc-code="' + esc(code) + '">' +
-        '<td class="mono"><strong>' + esc(code) + '</strong></td>' +
+        '<td><input type="text" class="search-input mono" data-field="code" value="' + esc(code) + '" style="width:92px;font-weight:600;"></td>' +
         '<td><input type="text" class="search-input" data-field="name" value="' + esc(name) + '" style="width:100%;min-width:160px;"></td>' +
         '<td><select class="search-input" data-field="group_name">' + grpOpts + '</select></td>' +
         '<td><select class="search-input mono" data-field="normal_balance">' +
@@ -188,25 +188,44 @@
     }).join('');
   }
 
-  async function saveAccountRow(code, tr) {
+  async function saveAccountRow(oldCode, tr) {
     if (!sb) return;
+    var newCode = tr.querySelector('[data-field="code"]').value.trim();
     var name = tr.querySelector('[data-field="name"]').value.trim();
     var groupName = tr.querySelector('[data-field="group_name"]').value;
     var normalBalance = tr.querySelector('[data-field="normal_balance"]').value;
 
+    if (!newCode) return toast('Kode akun tidak boleh kosong.');
+
     var payload = {
-      code: code,
-      code_3: String(code).slice(0, 3),
+      code: newCode,
+      code_3: newCode.slice(0, 3),
       name: name,
       group_name: groupName,
       normal_balance: normalBalance
     };
 
-    var { error } = await sb.from('accounts').upsert(payload, { onConflict: 'code' });
-    if (error) return toast('Gagal simpan akun: ' + error.message);
+    if (newCode !== oldCode) {
+      var exists = cache.accounts.some(function (a) { return String(a.code) === newCode; });
+      if (exists) return toast('Kode ' + newCode + ' sudah dipakai akun lain.');
+
+      var insRes = await sb.from('accounts').insert(payload);
+      if (insRes.error) return toast('Gagal membuat kode baru: ' + insRes.error.message);
+
+      var updJrn = await sb.from('journal_lines')
+        .update({ account_code: newCode })
+        .eq('account_code', oldCode);
+      if (updJrn.error) return toast('Gagal memindahkan jurnal: ' + updJrn.error.message);
+
+      var delRes = await sb.from('accounts').delete().eq('code', oldCode);
+      if (delRes.error) return toast('Kode baru aktif, tapi gagal hapus kode lama: ' + delRes.error.message);
+    } else {
+      var { error } = await sb.from('accounts').update(payload).eq('code', oldCode);
+      if (error) return toast('Gagal simpan akun: ' + error.message);
+    }
 
     clearPublicCache();
-    toast('Akun ' + code + ' (' + name + ') tersimpan & cache publik diperbarui.');
+    toast('Akun ' + (newCode !== oldCode ? (oldCode + ' → ' + newCode) : newCode) + ' tersimpan & sinkron!');
     loadAllData();
   }
 
