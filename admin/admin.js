@@ -149,6 +149,7 @@
     pill.className = 'status-pill mono ' + (cache.journals.length === 0 ? '' : (balanced ? 'is-ok' : 'is-err'));
   }
 
+  // ---------- TAB AKUN (DAFTAR COA — TEMPAT EDIT UTAMA) ----------
   function renderAccounts() {
     var q = ($('accountsSearch').value || '').trim().toLowerCase();
     var rows = cache.accounts.filter(function (a) {
@@ -175,12 +176,12 @@
       }).join('');
 
       return '<tr data-acc-code="' + esc(code) + '">' +
-        '<td class="mono">' + esc(code) + '</td>' +
-        '<td><input type="text" class="search-input" data-field="name" value="' + esc(name) + '" style="width:100%;min-width:150px;"></td>' +
+        '<td class="mono"><strong>' + esc(code) + '</strong></td>' +
+        '<td><input type="text" class="search-input" data-field="name" value="' + esc(name) + '" style="width:100%;min-width:160px;"></td>' +
         '<td><select class="search-input" data-field="group_name">' + grpOpts + '</select></td>' +
         '<td><select class="search-input mono" data-field="normal_balance">' +
-          '<option value="D"' + (norm === 'D' ? ' selected' : '') + '>D</option>' +
-          '<option value="K"' + (norm === 'K' ? ' selected' : '') + '>K</option>' +
+          '<option value="D"' + (norm === 'D' ? ' selected' : '') + '>D (Debit)</option>' +
+          '<option value="K"' + (norm === 'K' ? ' selected' : '') + '>K (Kredit)</option>' +
         '</select></td>' +
         '<td><button type="button" class="btn btn-primary" data-save-acc="' + esc(code) + '" style="padding:0.35rem 0.7rem;font-size:0.78rem;">Simpan</button></td>' +
         '</tr>';
@@ -205,8 +206,24 @@
     if (error) return toast('Gagal simpan akun: ' + error.message);
 
     clearPublicCache();
-    toast('Akun ' + code + ' tersimpan & cache publik diperbarui.');
+    toast('Akun ' + code + ' (' + name + ') tersimpan & cache publik diperbarui.');
     loadAllData();
+  }
+
+  // ---------- TAB JURNAL (DROPDOWN AKUN DARI DAFTAR COA) ----------
+  function buildAccountOptions(selectedCode) {
+    var sel = String(selectedCode || '').trim();
+    var found = false;
+    var opts = cache.accounts.map(function (a) {
+      var c = String(a.code || a.account_code || '').trim();
+      var n = a.name || a.account_name || c;
+      if (c === sel) found = true;
+      return '<option value="' + esc(c) + '"' + (c === sel ? ' selected' : '') + '>' + esc(c + ' — ' + n) + '</option>';
+    });
+    if (sel && !found) {
+      opts.unshift('<option value="' + esc(sel) + '" selected>' + esc(sel + ' (belum di CoA)') + '</option>');
+    }
+    return opts.join('');
   }
 
   function renderJournals() {
@@ -233,7 +250,7 @@
         return '<tr data-jrn-pk-field="' + esc(pkField) + '" data-jrn-pk="' + esc(pkVal) + '" data-jrn-idx="' + idx + '">' +
           '<td><input type="text" class="search-input mono" data-field="date" value="' + esc(r.date || '') + '" style="width:110px;"></td>' +
           '<td><input type="text" class="search-input mono" data-field="ref" value="' + esc(r.ref || r.reference || '') + '" style="width:76px;"></td>' +
-          '<td><input type="text" class="search-input mono" data-field="account_code" value="' + esc(r.account_code || r.code || '') + '" style="width:72px;"></td>' +
+          '<td><select class="search-input mono" data-field="account_code" style="min-width:170px;">' + buildAccountOptions(r.account_code || r.code) + '</select></td>' +
           '<td><input type="text" class="search-input" data-field="description" value="' + esc(r.description || '') + '" style="width:100%;min-width:160px;"></td>' +
           '<td class="num"><input type="number" class="search-input mono" data-field="debit" value="' + d + '" style="width:110px;text-align:right;"></td>' +
           '<td class="num"><input type="number" class="search-input mono" data-field="credit" value="' + c + '" style="width:110px;text-align:right;"></td>' +
