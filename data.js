@@ -16,9 +16,9 @@ window.DS_DATA = {
     entityType: "Jasa Photography",
     team: [
       { name: "Anggota 1 (Wildan)", role: "Project Lead · Accounting Engine & Web" },
-      { name: "Anggota 2", role: "Scriptwriter & Storyboarder" },
-      { name: "Anggota 3", role: "Visual Architect (Canva)" },
-      { name: "Anggota 4", role: "Audio Producer & Video Editor" }
+      { name: "Anggota 2 (Ratu)", role: "Scriptwriter & Storyboarder" },
+      { name: "Anggota 3 (Lasiyani)", role: "Visual Architect (Canva)" },
+      { name: "Anggota 4 (Fatir)", role: "Audio Producer & Video Editor" }
     ]
   },
 
@@ -44,7 +44,7 @@ window.DS_DATA = {
     { code: "516", name: "Beban Penyusutan", group: "Beban", normal: "D", desc: "Penyusutan peralatan studio (Rp24.000.000 / 48 bulan)." }
   ],
 
-  // 18 Transaksi Reguler (NSSB Debit = Kredit: Rp81.000.000)
+  // 18 Transaksi Reguler (nssp Debit = Kredit: Rp81.000.000)
   regularTx: [
     {
       id: "T-01", date: "2026-12-01", category: "Ekuitas",
@@ -292,7 +292,7 @@ window.DS_DATA = {
       bg: "#114B46", accent: "#6EE7B7", icon: "layers"
     },
     {
-      id: "nssb", roomId: "nssb", shortTitle: "NSSB",
+      id: "nssp", roomId: "nssp", shortTitle: "nssp",
       title: "Neraca Saldo",
       desc: "Ringkasan saldo seluruh akun sebelum penyesuaian (Rp81.000.000).",
       bg: "#274472", accent: "#93C5FD", icon: "scale"
@@ -321,7 +321,7 @@ window.DS_DATA = {
     { id: "bukti", label: "Bukti", sub: "18 Reg + 6 AJP", x: 30, y: 110, w: 112, h: 100, desc: "Ringkasan validasi seluruh dokumen transaksi sumber sebelum masuk ke pembukuan." },
     { id: "jurnal", label: "Jurnal Umum", sub: "Kronologis D/K", x: 175, y: 40, w: 145, h: 100, desc: "Daftar lengkap ayat jurnal reguler dan penyesuaian dengan filter cepat." },
     { id: "buku-besar", label: "Buku Besar", sub: "18 Akun", x: 175, y: 180, w: 145, h: 100, desc: "Pilih akun untuk memantau mutasi Debit, Kredit, dan saldo berjalan (running balance)." },
-    { id: "nssb", label: "NSSB", sub: "Rp81.000.000", x: 365, y: 110, w: 130, h: 100, desc: "Neraca Saldo Sebelum Penyesuaian untuk memastikan kesetimbangan posting." },
+    { id: "nssp", label: "nssp", sub: "Rp81.000.000", x: 365, y: 110, w: 130, h: 100, desc: "Neraca Saldo Sebelum Penyesuaian untuk memastikan kesetimbangan posting." },
     { id: "lajur", label: "AJP & Lajur", sub: "10 Kolom", x: 540, y: 40, w: 145, h: 100, desc: "Rincian 6 jurnal penyesuaian dan toggle menuju Neraca Lajur 10 kolom." },
     { id: "laporan", label: "3 Laporan", sub: "LR · Ekuitas · Neraca", x: 540, y: 180, w: 145, h: 100, desc: "Laporan Laba Rugi, Perubahan Ekuitas, dan Posisi Keuangan (Aktiva = Pasiva)." },
     { id: "nssp", label: "Tutup Buku", sub: "Jurnal Penutup · NSSP", x: 735, y: 95, w: 230, h: 130, desc: "Simulasi interaktif menutup akun nominal menjadi Rp0 dan memvalidasi NSSP akhir." }

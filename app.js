@@ -194,8 +194,8 @@
       return totalTxDiff;
     };
 
-    const nssb = initBalances();
-    const diffReg = applyTxList(regTx, nssb);
+    const nssp = initBalances();
+    const diffReg = applyTxList(regTx, nssp);
 
     const ajpDeltaD = initBalances();
     const ajpDeltaK = initBalances();
@@ -248,7 +248,7 @@
       return { td, tk, diff: td - tk };
     };
 
-    const nssbTot = sumTB(nssb);
+    const nsspTot = sumTB(nssp);
     const nsdTot = sumTB(nsd);
     const ajpTotD = Object.values(ajpDeltaD).reduce((s, v) => s + v, 0);
     const ajpTotK = Object.values(ajpDeltaK).reduce((s, v) => s + v, 0);
@@ -337,7 +337,7 @@
 
     // 10-Column Worksheet Rows
     const worksheet = state.base.coa.map((a) => {
-      const u = toDK(a.code, nssb[a.code]);
+      const u = toDK(a.code, nssp[a.code]);
       const adjD = ajpDeltaD[a.code];
       const adjK = ajpDeltaK[a.code];
       const s = toDK(a.code, nsd[a.code]);
@@ -352,11 +352,11 @@
       };
     });
 
-    const isBalanced = diffReg === 0 && diffAdj === 0 && nssbTot.diff === 0 && nsdTot.diff === 0 && (nsspD === nsspK) && (totalAssetsNet === totalLiabEquity);
+    const isBalanced = diffReg === 0 && diffAdj === 0 && nsspTot.diff === 0 && nsdTot.diff === 0 && (nsspD === nsspK) && (totalAssetsNet === totalLiabEquity);
 
     return {
-      coaMap, regTx, adjTx, nssb, nsd, ledgers,
-      nssbTot, nsdTot, ajpTotD, ajpTotK, toDK,
+      coaMap, regTx, adjTx, nssp, nsd, ledgers,
+      nsspTot, nsdTot, ajpTotD, ajpTotK, toDK,
       revItems, expItems, totalRev, totalExp, netIncome,
       modalAwal, prive, modalAkhir,
       assetGrossItems, contraAssetItems, liabItems,
@@ -607,7 +607,7 @@
     const kasBal = kasAcc ? (engine.nsd[kasAcc.code] || 0) : 0;
     if (stageId === "jurnal") return [`${engine.regTx.length} Transaksi`, `${engine.adjTx.length} AJP`, "Balanced D = K"];
     if (stageId === "buku-besar") return [`${state.base.coa.length} Akun Aktif`, `Kas ${rpShort(kasBal)}`, "Saldo Berjalan Live"];
-    if (stageId === "nssb") return [`D ${rpShort(engine.nssbTot.td)}`, `K ${rpShort(engine.nssbTot.tk)}`, `Selisih ${rp(engine.nssbTot.diff)}`];
+    if (stageId === "nssp") return [`D ${rpShort(engine.nsspTot.td)}`, `K ${rpShort(engine.nsspTot.tk)}`, `Selisih ${rp(engine.nsspTot.diff)}`];
     if (stageId === "lajur") return [`AJP ${rpShort(engine.ajpTotD)}`, `NSD ${rpShort(engine.nsdTot.td)}`, "10 Kolom Lengkap"];
     if (stageId === "laporan") return [`Laba ${rpShort(engine.netIncome)}`, `Modal ${rpShort(engine.modalAkhir)}`, `Neraca ${rpShort(engine.totalAssetsNet)}`];
     return [`NSSP ${rpShort(engine.nsspD)}`, `Akum. ${rpShort(engine.totalContraAsset)}`, state.isClosed ? "Status: Ditutup" : "Siap Tutup Buku"];
@@ -708,10 +708,10 @@
     const pipes = [
       { from: "bukti", to: "jurnal", d: "M142,140 L158,140 L158,90 L175,90" },
       { from: "bukti", to: "buku-besar", d: "M142,180 L158,180 L158,230 L175,230" },
-      { from: "jurnal", to: "nssb", d: "M320,90 L342,90 L342,145 L365,145" },
-      { from: "buku-besar", to: "nssb", d: "M320,230 L342,230 L342,175 L365,175" },
-      { from: "nssb", to: "lajur", d: "M495,145 L517,145 L517,90 L540,90" },
-      { from: "nssb", to: "laporan", d: "M495,175 L517,175 L517,230 L540,230" },
+      { from: "jurnal", to: "nssp", d: "M320,90 L342,90 L342,145 L365,145" },
+      { from: "buku-besar", to: "nssp", d: "M320,230 L342,230 L342,175 L365,175" },
+      { from: "nssp", to: "lajur", d: "M495,145 L517,145 L517,90 L540,90" },
+      { from: "nssp", to: "laporan", d: "M495,175 L517,175 L517,230 L540,230" },
       { from: "lajur", to: "nssp", d: "M685,90 L710,90 L710,140 L735,140" },
       { from: "laporan", to: "nssp", d: "M685,230 L710,230 L710,180 L735,180" }
     ];
@@ -756,7 +756,7 @@
       const lastCode = state.base.coa[state.base.coa.length - 1]?.code || "-";
       body.innerHTML = `
         <div class="summary-grid-4">
-          <div class="summary-box"><span>Transaksi Reguler</span><strong>${engine.regTx.length}</strong><small>Dasar NSSB ${rpShort(engine.nssbTot.td)}</small></div>
+          <div class="summary-box"><span>Transaksi Reguler</span><strong>${engine.regTx.length}</strong><small>Dasar nssp ${rpShort(engine.nsspTot.td)}</small></div>
           <div class="summary-box"><span>Penyesuaian (AJP)</span><strong>${engine.adjTx.length}</strong><small>Total AJP ${rpShort(engine.ajpTotD)}</small></div>
           <div class="summary-box"><span>Jumlah Akun (CoA)</span><strong>${state.base.coa.length}</strong><small>Kode ${esc(firstCode)} – ${esc(lastCode)}</small></div>
           <div class="summary-box"><span>Validasi Sistem</span><strong>${engine.isBalanced ? "Balanced" : "Cek"}</strong><small>Selisih akhir ${rp(engine.nsspD - engine.nsspK)}</small></div>
@@ -829,22 +829,22 @@
             <tbody>${rows}</tbody>
           </table>
         </div>`;
-    } else if (room.id === "nssb") {
-      const rows = state.base.coa.filter((a) => engine.nssb[a.code] !== 0).map((a) => {
-        const { d, k } = engine.toDK(a.code, engine.nssb[a.code]);
+    } else if (room.id === "nssp") {
+      const rows = state.base.coa.filter((a) => engine.nssp[a.code] !== 0).map((a) => {
+        const { d, k } = engine.toDK(a.code, engine.nssp[a.code]);
         return `<tr><td class="mono">${a.code}</td><td>${esc(a.name)}</td><td>${esc(a.group)}</td><td class="num">${d ? rp(d) : "-"}</td><td class="num">${k ? rp(k) : "-"}</td></tr>`;
       }).join("");
       body.innerHTML = `
         <div style="margin-bottom:1rem;">
-          <span class="status-inline ${engine.nssbTot.diff === 0 ? "status-ok" : "status-warn"}">
-            ${engine.nssbTot.diff === 0 ? "BALANCED — Selisih Rp0" : `Selisih ${rp(engine.nssbTot.diff)}`}
+          <span class="status-inline ${engine.nsspTot.diff === 0 ? "status-ok" : "status-warn"}">
+            ${engine.nsspTot.diff === 0 ? "BALANCED — Selisih Rp0" : `Selisih ${rp(engine.nsspTot.diff)}`}
           </span>
         </div>
         <div class="table-scroll">
           <table class="acc-table">
             <thead><tr><th>Kode</th><th>Nama Akun</th><th>Kelompok</th><th class="num">Debit</th><th class="num">Kredit</th></tr></thead>
             <tbody>${rows}</tbody>
-            <tfoot><tr><td colspan="3">TOTAL NERACA SALDO SEBELUM PENYESUAIAN</td><td class="num">${rp(engine.nssbTot.td)}</td><td class="num">${rp(engine.nssbTot.tk)}</td></tr></tfoot>
+            <tfoot><tr><td colspan="3">TOTAL NERACA SALDO SEBELUM PENYESUAIAN</td><td class="num">${rp(engine.nsspTot.td)}</td><td class="num">${rp(engine.nsspTot.tk)}</td></tr></tfoot>
           </table>
         </div>`;
     } else if (room.id === "lajur") {
@@ -894,7 +894,7 @@
             <table class="acc-table wide-sheet">
               <thead>
                 <tr class="group-row">
-                  <th colspan="2">Akun</th><th colspan="2">NSSB</th><th colspan="2">AJP</th><th colspan="2">NSD</th><th colspan="2">Laba Rugi</th><th colspan="2">Neraca</th>
+                  <th colspan="2">Akun</th><th colspan="2">nssp</th><th colspan="2">AJP</th><th colspan="2">NSD</th><th colspan="2">Laba Rugi</th><th colspan="2">Neraca</th>
                 </tr>
                 <tr>
                   <th>Kode</th><th>Nama</th>
@@ -918,7 +918,7 @@
               <tfoot>
                 <tr>
                   <td colspan="2">TOTAL</td>
-                  <td class="num">${rp(engine.nssbTot.td)}</td><td class="num">${rp(engine.nssbTot.tk)}</td>
+                  <td class="num">${rp(engine.nsspTot.td)}</td><td class="num">${rp(engine.nsspTot.tk)}</td>
                   <td class="num">${rp(engine.ajpTotD)}</td><td class="num">${rp(engine.ajpTotK)}</td>
                   <td class="num">${rp(engine.nsdTot.td)}</td><td class="num">${rp(engine.nsdTot.tk)}</td>
                   <td class="num">${rp(lrD + (laba >= 0 ? laba : 0))}</td><td class="num">${rp(lrK + (laba < 0 ? Math.abs(laba) : 0))}</td>
@@ -1204,7 +1204,7 @@
 
     preview.innerHTML = `
       <strong>${regTx.length} Transaksi Reguler</strong> &amp; <strong>${adjTx.length} AJP</strong> terbaca.<br/>
-      NSSB: <span class="mono">${rp(testEng.nssbTot.td)}</span> · Laba Bersih: <span class="mono">${rp(testEng.netIncome)}</span> · NSSP: <span class="mono">${rp(testEng.nsspD)}</span><br/>
+      nssp: <span class="mono">${rp(testEng.nsspTot.td)}</span> · Laba Bersih: <span class="mono">${rp(testEng.netIncome)}</span> · NSSP: <span class="mono">${rp(testEng.nsspD)}</span><br/>
       ${unknown.size ? `<span style="color:var(--coral-dark);">Kode akun belum ada di CoA: ${esc(Array.from(unknown).join(", "))}.</span><br/>` : ""}
       <span class="status-inline ${testEng.isBalanced ? "status-ok" : "status-warn"}" style="margin-top:0.5rem;">
         ${testEng.isBalanced ? "Semua Balanced (Selisih Rp0)" : "Perlu cek — ada selisih D/K"}
