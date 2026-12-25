@@ -12,7 +12,7 @@
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./config.js"></script>
+  <script src="/config.js"></script>
 
   <link rel="stylesheet" href="/style.css" />
 </head>
@@ -77,7 +77,7 @@
         <div class="hero-copy">
           <div class="status-chip">
             <span class="pulse-dot"></span>
-            <span id="heroBadgeText" class="mono">Desember 2026 · NSSP Rp45.400.000 · Balanced</span>
+            <span id="heroBadgeText" class="mono">Desember 2026 · NSSP Rp72.300.000 · Balanced</span>
           </div>
 
           <h1 class="hero-title">
@@ -86,7 +86,7 @@
           </h1>
 
           <p class="hero-lead" id="heroLead">
-            Siklus akuntansi perusahaan jasa dari 12 transaksi reguler dan 5 penyesuaian hingga Neraca Saldo Setelah Penutupan — dihitung otomatis, terbuka untuk simulasi langsung.
+            Siklus akuntansi perusahaan jasa dari 18 transaksi reguler dan 6 penyesuaian hingga Neraca Saldo Setelah Penutupan — dihitung otomatis, terbuka untuk simulasi langsung.
           </p>
 
           <div class="hero-cta-row">
@@ -114,21 +114,21 @@
                 <span class="core-tag">Ikhtisar Akhir</span>
                 <i data-lucide="check-circle-2"></i>
               </div>
-              <div class="core-value mono" id="heroKpiNssp">Rp45.400.000</div>
+              <div class="core-value mono" id="heroKpiNssp">Rp72.300.000</div>
               <div class="core-sub">Total NSSP (Debit = Kredit)</div>
               <div class="core-divider"></div>
               <div class="core-mini-grid">
                 <div>
                   <span class="core-mini-label">Pendapatan</span>
-                  <strong class="mono" id="heroKpiRevenue">Rp17,0 jt</strong>
+                  <strong class="mono" id="heroKpiRevenue">Rp24,5 jt</strong>
                 </div>
                 <div>
                   <span class="core-mini-label">Laba Bersih</span>
-                  <strong class="mono" id="heroKpiNet">Rp11,15 jt</strong>
+                  <strong class="mono" id="heroKpiNet">Rp14,4 jt</strong>
                 </div>
                 <div>
                   <span class="core-mini-label">Total Neraca</span>
-                  <strong class="mono" id="heroKpiAssets">Rp45,15 jt</strong>
+                  <strong class="mono" id="heroKpiAssets">Rp71,8 jt</strong>
                 </div>
                 <div>
                   <span class="core-mini-label">Selisih</span>
@@ -152,7 +152,7 @@
             <div class="laptop-screen">
               <div class="laptop-screen-ui">
                 <span class="screen-badge">DS Digital Studio · Portal Data</span>
-                <strong class="screen-title">12 Transaksi &amp; 5 AJP Siap Diproses</strong>
+                <strong class="screen-title">18 Transaksi &amp; 6 AJP Siap Diproses</strong>
                 <div class="screen-bars">
                   <span></span><span></span><span></span>
                 </div>
@@ -253,7 +253,7 @@
             </svg>
             <div class="sim-donut-center">
               <span class="sim-center-label" id="simCenterLabel">Laba Bersih</span>
-              <strong class="sim-center-val mono" id="simCenterVal">Rp11.150.000</strong>
+              <strong class="sim-center-val mono" id="simCenterVal">Rp14.400.000</strong>
               <span class="sim-center-delta mono" id="simCenterDelta">Sesuai data awal</span>
             </div>
           </div>
@@ -279,13 +279,13 @@
               <span id="simActiveName" class="sim-active-name">Pendapatan Jasa</span>
               <span class="mono sim-delta-tag" id="simReadoutDelta">+Rp0 dari awal</span>
             </div>
-            <div class="sim-readout mono" id="simReadout">Rp17.000.000</div>
+            <div class="sim-readout mono" id="simReadout">Rp24.500.000</div>
             <input type="range" id="simSlider" class="custom-range" min="-5000000" max="15000000" step="500000" value="0" aria-label="Geser perubahan nominal simulasi" />
             <div class="sim-range-labels mono">
-              <span id="simSliderMin">Rp12.000.000</span>
-              <span id="simSliderMax">Rp32.000.000</span>
+              <span id="simSliderMin">Rp19.500.000</span>
+              <span id="simSliderMax">Rp39.500.000</span>
             </div>
-            <p class="sim-hint" id="simHint">Penyesuaian berpasangan otomatis dengan akun Kas (1110).</p>
+            <p class="sim-hint" id="simHint">Penyesuaian berpasangan otomatis dengan akun Kas (111).</p>
           </div>
 
           <div class="sim-kpi-grid" id="simKpiGrid"></div>
@@ -359,7 +359,7 @@
             Seluruh angka dari Jurnal Umum hingga Neraca Saldo Setelah Penutupan terhitung langsung dari satu sumber data terpusat.
           </p>
           <div class="footer-pills">
-            <span class="footer-badge mono" id="footerNsspPill">NSSP Rp45.400.000 · Balanced</span>
+            <span class="footer-badge mono" id="footerNsspPill">NSSP Rp72.300.000 · Balanced</span>
             <button type="button" class="pill-btn pill-coral" id="btnDownloadCsv">
               <i data-lucide="download"></i>
               <span>Template CSV / Excel</span>
@@ -467,8 +467,6 @@
   <!-- Toast Notification Stack -->
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="/config.js"></script>
   <script src="/data.js"></script>
   <script src="/app.js"></script>
 </body>

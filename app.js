@@ -503,6 +503,8 @@
   // ---------- 3. Katalog Transaksi & CoA ----------
   const categoryTone = (cat) => {
     if (cat === "Kas Masuk") return { cls: "tone-emerald", rim: "rim-in", icon: "trending-up" };
+    if (cat === "Pendapatan") return { cls: "tone-emerald", rim: "rim-in", icon: "receipt" };
+    if (cat === "Kas Keluar") return { cls: "tone-coral", rim: "rim-out", icon: "wallet" };
     if (cat === "Beban") return { cls: "tone-coral", rim: "rim-out", icon: "wallet" };
     if (cat === "AJP") return { cls: "tone-amber", rim: "rim-ajp", icon: "sliders-horizontal" };
     if (cat === "Ekuitas") return { cls: "tone-indigo", rim: "", icon: "scale" };
@@ -515,7 +517,7 @@
     $("#catalogCount").textContent = String(allTx.length);
 
     const filters = state.catalogMode === "tx"
-      ? ["Semua", "Kas Masuk", "Beban", "Aset", "Ekuitas", "AJP"]
+      ? ["Semua", "Kas Masuk", "Kas Keluar", "Pendapatan", "Beban", "Aset", "Ekuitas", "AJP"]
       : ["Semua", "Aset", "Liabilitas", "Ekuitas", "Pendapatan", "Beban"];
 
     if (!filters.includes(state.catalogFilter)) state.catalogFilter = "Semua";
@@ -533,7 +535,7 @@
       grid.innerHTML = list.map((tx) => {
         const tot = tx.lines.reduce((s, l) => s + (Number(l.debit) || 0), 0);
         const tone = categoryTone(tx.category);
-        const prefix = tx.category === "Kas Masuk" ? "+" : tx.category === "Beban" ? "-" : "";
+        const prefix = tx.category === "Kas Masuk" ? "+" : (tx.category === "Beban" || tx.category === "Kas Keluar") ? "-" : "";
         return `
           <button type="button" class="tx-card" data-open-tx="${esc(tx.id)}">
             <div class="tx-medallion-wrap">
@@ -1452,6 +1454,7 @@
       closeModal();
       refreshAll();
       toast("Kembali menggunakan data default dari data.js.");
+      syncFromSupabase();
     });
 
     $("#btnDownloadCsv").addEventListener("click", exportTemplateCsv);
@@ -1465,6 +1468,7 @@
       state.isClosed = false;
       refreshAll();
       toast("Seluruh simulasi & cache data di-reset.");
+      syncFromSupabase();
     });
 
     $("#stepperPrev").addEventListener("click", () => jumpStep(state.activeStepIdx - 1));
@@ -1490,6 +1494,8 @@
   const syncFromSupabase = async () => {
     const sb = window.createDsSupabaseClient ? window.createDsSupabaseClient() : null;
     if (!sb) return;
+    // Hasil "Import Data" lokal diprioritaskan sampai di-reset
+    try { if (localStorage.getItem(STORAGE_KEY)) return; } catch (_) {}
 
     try {
       const [accRes, jrnRes] = await Promise.all([
@@ -1563,9 +1569,27 @@
         return;
       }
 
+      // Kategori diturunkan dari akun kalau database cuma isi "Umum"/kosong
+      const byCode = new Map(coa.map((a) => [a.code, a]));
+      const kasCode = resolveKeyAccounts(coa).kas?.code;
+      const deriveCategory = (lines) => {
+        const has = (group, side) => lines.some((l) => byCode.get(l.code)?.group === group && (!side || l[side] > 0));
+        if (has("Ekuitas")) return "Ekuitas";
+        if (lines.some((l) => l.code === kasCode && l.debit > 0)) return "Kas Masuk";
+        if (has("Beban", "debit")) return "Beban";
+        if (has("Pendapatan", "credit")) return "Pendapatan";
+        if (has("Liabilitas", "debit")) return "Kas Keluar";
+        return "Aset";
+      };
+      const finalize = (map, prefix, isAjp) => Array.from(map.values()).map((tx, i) => ({
+        ...tx,
+        id: `${prefix}-${String(i + 1).padStart(2, "0")}`,
+        category: isAjp ? "AJP" : (tx.category && tx.category !== "Umum" ? tx.category : deriveCategory(tx.lines))
+      }));
+
       state.base.coa = coa;
-      state.base.regularTx = Array.from(groupedReg.values());
-      state.base.adjTx = Array.from(groupedAdj.values());
+      state.base.regularTx = finalize(groupedReg, "T", false);
+      state.base.adjTx = finalize(groupedAdj, "AJP", true);
       if (!coa.some((a) => a.code === state.ledgerCode)) {
         state.ledgerCode = coa[0]?.code || "111";
       }

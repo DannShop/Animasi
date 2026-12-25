@@ -28,17 +28,18 @@
   }
 
   function parseNumber(v) {
-    if (typeof v === 'number' && !isNaN(v)) return v;
-    var s = String(v == null ? '' : v).trim();
-    if (!s) return 0;
-    s = s.replace(/[^\d.,-]/g, '');
-    if (s.indexOf(',') > -1 && s.indexOf('.') > -1) {
-      s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
-    } else if (s.indexOf(',') > -1) {
-      s = s.replace(',', '.');
-    }
-    var n = parseFloat(s);
-    return isNaN(n) ? 0 : n;
+    if (typeof v === 'number') return isFinite(v) ? v : 0;
+    var s = String(v == null ? '' : v).replace(/rp\.?/i, '').replace(/,-\s*$/, '').replace(/[^\d.,-]/g, '');
+    if (/^-?\d{1,3}([.,]\d{3})+$/.test(s)) s = s.replace(/[.,]/g, ''); // 9.000.000 / 9,000,000
+    else if (s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\./g, '').replace(',', '.');
+    else s = s.replace(/,/g, '');
+    return Number(s) || 0;
+  }
+
+  function toIsoDate(v) {
+    var d = typeof v === 'number' && window.XLSX ? window.XLSX.SSF.parse_date_code(v) : null;
+    if (!d) return String(v == null ? '' : v).trim();
+    return d.y + '-' + String(d.m).padStart(2, '0') + '-' + String(d.d).padStart(2, '0');
   }
 
   function toast(msg) {
@@ -251,7 +252,7 @@
       if (!q) return true;
       return String(r.account_code || r.code || '').toLowerCase().includes(q) ||
              String(r.description || '').toLowerCase().includes(q) ||
-             String(r.ref || r.reference || '').toLowerCase().includes(q);
+             String(r.id || '').toLowerCase().includes(q);
     });
     var dSum = 0, cSum = 0;
     var tbody = $('journalsTableBody');
@@ -268,7 +269,7 @@
 
         return '<tr data-jrn-pk-field="' + esc(pkField) + '" data-jrn-pk="' + esc(pkVal) + '" data-jrn-idx="' + idx + '">' +
           '<td><input type="text" class="search-input mono" data-field="date" value="' + esc(r.date || '') + '" style="width:110px;"></td>' +
-          '<td><input type="text" class="search-input mono" data-field="ref" value="' + esc(r.ref || r.reference || '') + '" style="width:76px;"></td>' +
+          '<td><input type="text" class="search-input mono" data-field="ref" value="' + esc(r.id || '') + '" style="width:76px;"></td>' +
           '<td><select class="search-input mono" data-field="account_code" style="min-width:170px;">' + buildAccountOptions(r.account_code || r.code) + '</select></td>' +
           '<td><input type="text" class="search-input" data-field="description" value="' + esc(r.description || '') + '" style="width:100%;min-width:160px;"></td>' +
           '<td class="num"><input type="number" class="search-input mono" data-field="debit" value="' + d + '" style="width:110px;text-align:right;"></td>' +
@@ -295,10 +296,23 @@
       credit: Number(tr.querySelector('[data-field="credit"]').value) || 0
     };
     var refVal = tr.querySelector('[data-field="ref"]').value.trim();
-    if (refVal) updateData.ref = refVal;
+    if (refVal) updateData.id = refVal;
 
+    var old = cache.journals.find(function (r) { return String(r[pkField]) === pkVal; });
     var { error } = await sb.from('journal_lines').update(updateData).eq(pkField, pkVal);
     if (error) return toast('Gagal simpan jurnal: ' + error.message);
+
+    if (old && (old.date !== updateData.date || (old.description || '') !== updateData.description)) {
+      var siblings = cache.journals.filter(function (r) {
+        return String(r[pkField]) !== pkVal && r.date === old.date && r.description === old.description && r.type === old.type;
+      }).map(function (r) { return r[pkField]; });
+      if (siblings.length) {
+        var sib = await sb.from('journal_lines')
+          .update({ date: updateData.date, description: updateData.description })
+          .in(pkField, siblings);
+        if (sib.error) return toast('Gagal menyamakan baris pasangan: ' + sib.error.message);
+      }
+    }
 
     clearPublicCache();
     toast('Baris jurnal tersimpan & cache publik diperbarui.');
@@ -319,7 +333,7 @@
       return '<tr>' +
         '<td class="mono">' + esc(ts) + '</td>' +
         '<td>' + esc(l.file_name || '-') + '</td>' +
-        '<td class="mono">' + esc(l.uploaded_by || '-') + '</td>' +
+        '<td class="mono">' + esc(currentUser && l.uploaded_by === currentUser.id ? currentUser.email : (l.uploaded_by || '-')) + '</td>' +
         '<td class="num mono">' + esc(l.row_count != null ? l.row_count : '-') + '</td>' +
         '<td><span class="status-pill mono ' + (st === 'success' ? 'is-ok' : 'is-err') + '">' + esc(st) + '</span></td>' +
         '</tr>';
@@ -346,10 +360,12 @@
     rawRows.forEach(function (row) {
       var code = String(pickKey(row, ['account_code', 'kode', 'kode_akun', 'code'])).trim();
       var name = String(pickKey(row, ['account_name', 'nama_akun', 'nama', 'name'])).trim();
-      var date = String(pickKey(row, ['date', 'tanggal', 'tgl'])).trim();
+      var date = toIsoDate(pickKey(row, ['date', 'tanggal', 'tgl']));
+      var id = String(pickKey(row, ['id'])).trim();
+      var type = String(pickKey(row, ['type', 'tipe'])).trim().toUpperCase() === 'AJP' ? 'AJP' : 'REGULAR';
       var ref = String(pickKey(row, ['ref', 'reference', 'no_bukti', 'bukti'])).trim();
       var desc = String(pickKey(row, ['description', 'keterangan', 'uraian', 'memo'])).trim();
-      var cat = String(pickKey(row, ['category', 'tipe', 'type', 'kategori'])).trim();
+      var cat = String(pickKey(row, ['category', 'kategori'])).trim();
       var debit = parseNumber(pickKey(row, ['debit', 'debet']));
       var credit = parseNumber(pickKey(row, ['credit', 'kredit']));
 
@@ -361,6 +377,9 @@
         accMap[code] = { code: code, name: name || code, category: cat || null };
       }
       lines.push({
+        id: id || ref || null,
+        type: type,
+        category: type === 'AJP' ? 'AJP' : (cat || 'Umum'),
         date: date || null,
         ref: ref || null,
         account_code: code,
@@ -394,7 +413,7 @@
           raw = Array.isArray(parsed) ? parsed : (parsed.journal_lines || parsed.lines || []);
         } else {
           if (!window.XLSX) throw new Error('Parser spreadsheet (SheetJS) belum selesai dimuat.');
-          var wb = window.XLSX.read(ev.target.result, { type: 'array' });
+          var wb = window.XLSX.read(ev.target.result, { type: 'array', raw: ext === 'csv' });
           var sheet = wb.Sheets[wb.SheetNames[0]];
           raw = window.XLSX.utils.sheet_to_json(sheet, { defval: '' });
         }
@@ -451,6 +470,9 @@
         p_accounts: staged.accounts,
         p_journal_lines: staged.lines.map(function (r) {
           return {
+            id: r.id,
+            type: r.type,
+            category: r.category,
             date: r.date,
             ref: r.ref,
             account_code: r.account_code,
