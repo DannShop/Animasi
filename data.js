@@ -122,7 +122,7 @@ window.DS_DATA = {
       ]
     },
     {
-      id: "T-10", date: "2026-12-18", category: "Kas Masuk",
+      id: "T-10", date: "2026-12-18", category: "Pendapatan",
       desc: "Menyelesaikan jasa fotografi katalog produk untuk toko daring secara kredit",
       lines: [
         { code: "112", debit: 3500000, credit: 0 },
@@ -130,7 +130,7 @@ window.DS_DATA = {
       ]
     },
     {
-      id: "T-11", date: "2026-12-20", category: "Beban",
+      id: "T-11", date: "2026-12-20", category: "Kas Keluar",
       desc: "Membayar sebagian utang atas pembelian perlengkapan tanggal 6",
       lines: [
         { code: "211", debit: 1400000, credit: 0 },
@@ -154,7 +154,7 @@ window.DS_DATA = {
       ]
     },
     {
-      id: "T-14", date: "2026-12-25", category: "Beban",
+      id: "T-14", date: "2026-12-25", category: "Kas Keluar",
       desc: "Membayar sebagian utang atas pembelian peralatan tanggal 2",
       lines: [
         { code: "211", debit: 2000000, credit: 0 },
