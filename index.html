@@ -7,7 +7,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -21,9 +21,7 @@
   <header class="site-header" id="siteHeader">
     <div class="nav-inner">
       <a href="#hero" class="brand-mark" aria-label="DS Digital Studio Beranda">
-        <span class="brand-dot" aria-hidden="true">
-          <i data-lucide="scale"></i>
-        </span>
+        <svg class="logo" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="16" cy="16" r="14"/><path d="M3.00 11.00L18.89 11.00M13.83 2.24L21.77 16.00M26.83 7.24L18.89 21.00M29.00 21.00L13.11 21.00M18.17 29.76L10.23 16.00M5.17 24.76L13.11 11.00"/></svg>
         <span class="brand-text">DS Studio</span>
       </a>
 
@@ -36,25 +34,24 @@
 
       <div class="nav-actions">
         <div class="balance-pill" id="navBalancePill" title="Status keseimbangan Neraca Saldo">
-          <span class="pulse-dot"></span>
-          <span id="navBalanceText" class="mono">Balanced</span>
+          <span id="navBalanceText">…</span>
         </div>
-        <a href="/admin/" class="nav-btn-ghost" style="text-decoration: none;" title="Buka Panel Admin Supabase">
+        <a href="/admin/" class="nav-btn-ghost" title="Buka Panel Admin Supabase">
           <i data-lucide="shield"></i>
           <span>Admin</span>
         </a>
-        <button type="button" class="nav-btn-mobile" id="btnToggleMenu" aria-label="Buka menu">
-          <i data-lucide="menu"></i>
+        <button type="button" class="nav-btn-mobile" id="btnToggleMenu" aria-controls="mobileNav" aria-expanded="false">
+          Menu
         </button>
       </div>
     </div>
 
     <div class="mobile-nav" id="mobileNav" hidden>
-      <a href="#walkthrough">Alur Cerita</a>
-      <a href="#katalog">Transaksi &amp; CoA</a>
-      <a href="#simulator">What-If Simulator</a>
+      <a href="#walkthrough">Alur</a>
+      <a href="#katalog">Transaksi</a>
+      <a href="#simulator">Simulasi</a>
       <a href="#blueprint">Siklus Akuntansi</a>
-      <a href="/admin/">Panel Admin</a>
+      <a href="/admin/">Admin</a>
     </div>
   </header>
 
@@ -62,228 +59,109 @@
 
     <!-- 1. HERO EDITORIAL -->
     <section class="hero" id="hero" data-step="1" data-step-label="Beranda">
-      <div class="hero-ambient" aria-hidden="true"></div>
       <div class="container hero-grid">
-        <div class="hero-copy">
-          <div class="status-chip">
-            <span class="pulse-dot"></span>
-            <span id="heroBadgeText" class="mono">Desember 2026 · NSSP Rp72.300.000 · Balanced</span>
-          </div>
-
-          <h1 class="hero-title">
-            <span class="word-top">DS Digital</span>
-            <span class="word-bottom">Studio</span>
-          </h1>
-
-          <p class="hero-lead" id="heroLead">
-            Siklus akuntansi perusahaan jasa dari 18 transaksi reguler dan 6 penyesuaian hingga Neraca Saldo Setelah Penutupan — dihitung otomatis, terbuka untuk simulasi langsung.
-          </p>
-
+        <div>
+          <p class="period"><i data-lucide="calendar-days"></i><span id="heroBadgeText" role="status"></span></p>
+          <h1>DS Digital Studio</h1>
+          <p class="hero-lead" id="heroLead">Studi kasus siklus akuntansi perusahaan jasa fotografi.</p>
           <div class="hero-cta-row">
-            <a href="#walkthrough" class="pill-btn pill-primary">
-              <span>Mulai Siklus</span>
-              <i data-lucide="arrow-right"></i>
-            </a>
-            <a href="#blueprint" class="pill-btn pill-outline-light">
-              <i data-lucide="layers"></i>
-              <span>Buka Laporan &amp; NSSP</span>
-            </a>
+            <a href="#blueprint" class="btn primary" id="btnStart">Mulai Siklus <i data-lucide="arrow-right"></i></a>
+            <a href="#blueprint" class="btn" id="btnReports">Lihat Laporan</a>
           </div>
         </div>
-
-        <div class="hero-visual">
-          <div class="emblem-stage" aria-hidden="true">
-            <svg class="hero-ring-svg" viewBox="0 0 420 420" fill="none">
-              <circle cx="210" cy="210" r="190" stroke="rgba(251,249,245,0.14)" stroke-width="1.5" stroke-dasharray="6 10" />
-              <circle cx="210" cy="210" r="154" stroke="rgba(255,107,74,0.45)" stroke-width="2" stroke-dasharray="18 14" />
-              <circle cx="210" cy="210" r="118" stroke="rgba(251,249,245,0.18)" stroke-width="1" />
-              <path d="M210 20 L210 42 M210 378 L210 400 M20 210 L42 210 M378 210 L400 210" stroke="rgba(251,249,245,0.35)" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-            <div class="hero-core-card">
-              <div class="core-card-top">
-                <span class="core-tag">Ikhtisar Akhir</span>
-                <i data-lucide="check-circle-2"></i>
-              </div>
-              <div class="core-value mono" id="heroKpiNssp">Rp72.300.000</div>
-              <div class="core-sub">Total NSSP (Debit = Kredit)</div>
-              <div class="core-divider"></div>
-              <div class="core-mini-grid">
-                <div>
-                  <span class="core-mini-label">Pendapatan</span>
-                  <strong class="mono" id="heroKpiRevenue">Rp24,5 jt</strong>
-                </div>
-                <div>
-                  <span class="core-mini-label">Laba Bersih</span>
-                  <strong class="mono" id="heroKpiNet">Rp14,4 jt</strong>
-                </div>
-                <div>
-                  <span class="core-mini-label">Total Neraca</span>
-                  <strong class="mono" id="heroKpiAssets">Rp71,8 jt</strong>
-                </div>
-                <div>
-                  <span class="core-mini-label">Selisih</span>
-                  <strong class="mono accent-emerald">Rp0</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <dl class="hero-summary">
+          <div><dt>Pendapatan</dt><dd id="heroKpiRevenue"></dd></div>
+          <div><dt>Laba bersih</dt><dd id="heroKpiNet"></dd></div>
+          <div><dt>Aset bersih</dt><dd id="heroKpiAssets"></dd></div>
+          <div><dt>Total NSSP</dt><dd id="heroKpiNssp"></dd></div>
+        </dl>
       </div>
     </section>
 
-    <!-- 2. STICKY SCROLL WALKTHROUGH & PORTAL LAPTOP -->
     <section class="walkthrough-wrap" id="walkthrough" data-step="2" data-step-label="Alur Studio">
-      <div class="walkthrough-sticky" id="wtStage">
-        <div class="wt-scenes" id="wtSceneStack" aria-hidden="true"></div>
-
-        <div class="wt-portal-layer" id="wtPortalFrame" aria-hidden="true">
-          <div class="laptop-shell">
-            <div class="laptop-cam"></div>
-            <div class="laptop-screen">
-              <div class="laptop-screen-ui">
-                <span class="screen-badge">DS Digital Studio · Portal Data</span>
-                <strong class="screen-title">18 Transaksi &amp; 6 AJP Siap Diproses</strong>
-                <div class="screen-bars">
-                  <span></span><span></span><span></span>
-                </div>
-              </div>
-            </div>
-            <div class="laptop-base"></div>
-          </div>
+      <div class="container" id="wtStage">
+        <div class="section-head-split">
+          <h2>Alur pencatatan</h2>
+          <a href="#blueprint" id="btnToJurnal">Buka jurnal umum <i data-lucide="arrow-right"></i></a>
         </div>
-
-        <div class="wt-overlay">
-          <div class="wt-top-bar">
-            <span class="wt-pill mono" id="wtCounter">01 / 04</span>
-            <div class="wt-progress-track" aria-hidden="true">
-              <div class="wt-progress-fill" id="wtProgressBar"></div>
-            </div>
-          </div>
-
-          <div class="wt-bottom-bar">
-            <div class="wt-caption-card">
-              <span class="wt-eyebrow" id="wtLabel">Tahap 01</span>
-              <h2 class="wt-title" id="wtTitle">Brief &amp; Bukti Transaksi</h2>
-              <p class="wt-caption" id="wtCaption">Setiap transaksi klien didokumentasikan sebelum dijurnal.</p>
-            </div>
-            <a href="#blueprint" id="btnToJurnal" class="pill-btn pill-glass-light">
-              <span>Langsung ke Jurnal</span>
-              <i data-lucide="arrow-right"></i>
-            </a>
-          </div>
-        </div>
+        <ol class="wt-scenes" id="wtSceneStack"></ol>
       </div>
     </section>
 
-    <!-- 3. KATALOG TRANSAKSI & COA -->
     <section class="catalog-section" id="katalog" data-step="3" data-step-label="Transaksi">
       <div class="container">
         <div class="section-head-split">
-          <div>
-            <span class="eyebrow eyebrow-blue">Bukti &amp; Bagan Akun</span>
-            <h2 class="section-title">Semua transaksi.</h2>
-            <p class="section-desc">
-              Pilih kategori untuk memfilter bukti reguler dan penyesuaian. Klik kartu mana pun untuk melihat pasangan Debit–Kredit serta dampaknya pada persamaan akuntansi.
-            </p>
-          </div>
-
-          <div class="segmented-toggle" role="tablist" aria-label="Mode tampilan katalog">
-            <button type="button" class="seg-btn active" id="modeTxBtn" role="tab" aria-selected="true">
-              <i data-lucide="receipt"></i> Transaksi (<span id="catalogCount">17</span>)
-            </button>
-            <button type="button" class="seg-btn" id="modeCoaBtn" role="tab" aria-selected="false">
-              <i data-lucide="book-open"></i> Bagan Akun (18)
-            </button>
+          <h2>Transaksi dan akun</h2>
+          <div class="segmented-toggle" role="group" aria-label="Tampilan katalog">
+            <button type="button" class="seg-btn active" id="modeTxBtn" aria-pressed="true">Transaksi (<span id="catalogCount"></span>)</button>
+            <button type="button" class="seg-btn" id="modeCoaBtn" aria-pressed="false">Bagan Akun (<span id="coaCount"></span>)</button>
           </div>
         </div>
-
         <div class="filter-bar" id="filterPills" role="group" aria-label="Filter kategori"></div>
 
         <div class="catalog-grid" id="catalogGrid"></div>
       </div>
     </section>
 
-    <!-- 4. MEJA PUTAR SIKLUS (MORPHING BACKGROUND + RADIAL DIAL) -->
-
-    <!-- 5. WHAT-IF SIMULATOR LIVE -->
     <section class="sim-section" id="simulator" data-step="5" data-step-label="Simulasi">
       <div class="container sim-grid">
-        <div class="sim-visual">
-          <div class="sim-gauge-card">
-            <svg id="simDonutSvg" viewBox="0 0 320 320" class="sim-donut-svg" aria-label="Grafik komposisi keuangan">
-              <circle cx="160" cy="160" r="118" fill="none" stroke="#E5DEC9" stroke-width="26"></circle>
-            </svg>
-            <div class="sim-donut-center">
-              <span class="sim-center-label" id="simCenterLabel">Laba Bersih</span>
-              <strong class="sim-center-val mono" id="simCenterVal">Rp14.400.000</strong>
-              <span class="sim-center-delta mono" id="simCenterDelta">Sesuai data awal</span>
-            </div>
-          </div>
-          <div class="sim-legend">
-            <span><i class="lg-dot dot-navy"></i> Aset Bersih</span>
-            <span><i class="lg-dot dot-teal"></i> Laba Bersih</span>
-            <span><i class="lg-dot dot-coral"></i> Total Beban</span>
-            <span><i class="lg-dot dot-amber"></i> Liabilitas</span>
-          </div>
-        </div>
-
         <div class="sim-controls">
-          <span class="eyebrow eyebrow-coral">Simulasi Tanya-Jawab</span>
-          <h2 class="section-title">Ubah asumsi, langsung balance.</h2>
-          <p class="section-desc">
-            Uji skenario langsung saat sesi tanya-jawab. Setiap perubahan otomatis mencatat akun lawannya (Kas, Sewa, atau Perlengkapan) agar Debit dan Kredit tetap seimbang.
-          </p>
-
+          <h2>Simulasi keuangan</h2>
+          <p>Pilih akun dan geser nilainya. Laporan berubah setelah simulasi diterapkan.</p>
           <div class="sim-chips" id="simChips" role="group" aria-label="Pilih akun simulasi"></div>
 
           <div class="sim-slider-box">
             <div class="sim-slider-top">
-              <span id="simActiveName" class="sim-active-name">Pendapatan Jasa</span>
-              <span class="mono sim-delta-tag" id="simReadoutDelta">+Rp0 dari awal</span>
+              <span id="simActiveName" class="sim-active-name"></span>
+              <span class="sim-delta-tag" id="simReadoutDelta"></span>
             </div>
-            <div class="sim-readout mono" id="simReadout">Rp24.500.000</div>
-            <input type="range" id="simSlider" class="custom-range" min="-5000000" max="15000000" step="500000" value="0" aria-label="Geser perubahan nominal simulasi" />
+            <div class="sim-readout mono" id="simReadout"></div>
+            <input type="range" id="simSlider" class="custom-range" min="-5000000" max="15000000" step="500000" value="0" aria-labelledby="simActiveName" aria-describedby="simHint" />
             <div class="sim-range-labels mono">
-              <span id="simSliderMin">Rp19.500.000</span>
-              <span id="simSliderMax">Rp39.500.000</span>
+              <span id="simSliderMin"></span>
+              <span id="simSliderMax"></span>
             </div>
-            <p class="sim-hint" id="simHint">Penyesuaian berpasangan otomatis dengan akun Kas (111).</p>
+            <p class="sim-hint" id="simHint"></p>
           </div>
 
-          <div class="sim-kpi-grid" id="simKpiGrid"></div>
-
-          <div class="sim-action-row">
-            <button type="button" class="pill-btn pill-coral" id="simApplyBtn">
-              <i data-lucide="check"></i>
-              <span>Terapkan ke Semua Laporan</span>
-            </button>
-            <button type="button" class="pill-btn pill-outline-dark" id="simResetBtn">
-              <i data-lucide="rotate-ccw"></i>
-              <span>Reset Awal</span>
-            </button>
+        </div>
+        <div class="sim-visual">
+          <div class="sim-result" aria-live="polite" aria-atomic="true">
+            <h3 id="simCenterLabel"></h3>
+            <strong id="simCenterVal" class="mono"></strong>
+            <span id="simCenterDelta"></span>
           </div>
+          <div id="simKpiGrid"></div>
+        </div>
+        <div class="sim-action-row">
+          <button type="button" class="btn primary" id="simApplyBtn">
+            <i data-lucide="check"></i>
+            <span>Terapkan ke Semua Laporan</span>
+          </button>
+          <button type="button" class="btn" id="simResetBtn">
+            <i data-lucide="rotate-ccw"></i>
+            <span>Reset Awal</span>
+          </button>
         </div>
       </div>
     </section>
 
-    <!-- 6. BLUEPRINT DENAH ALIRAN AKUNTANSI 2D + INSPEKTOR TABEL -->
-    <section class="blueprint-section" id="blueprint" data-step="6" data-step-label="Denah Data">
+    <section class="blueprint-section" id="blueprint" tabindex="-1" data-step="6" data-step-label="Siklus Akuntansi">
       <div class="container">
-        <div class="blueprint-head">
-          <h2 class="inspector-title" style="color:inherit">Siklus akuntansi</h2>
-          <p>Pilih tahap, dari transaksi sampai neraca saldo setelah penutupan.</p>
-          <span class="mono bp-status" id="bpStatusPill">Debit = Kredit · Selisih Rp0</span>
+        <div class="section-head-split">
+          <h2>Siklus akuntansi</h2>
+          <span class="bp-status" id="bpStatusPill"></span>
         </div>
 
         <div class="blueprint-card">
           <div class="cycle-tabs" id="cycleTabs" role="tablist" aria-label="Tahapan siklus akuntansi"></div>
         </div>
 
-        <div class="inspector-card" id="inspectorCard">
+        <div class="inspector-card" id="inspectorCard" role="tabpanel" tabindex="0">
           <div class="inspector-head">
             <div>
-              <span class="inspector-tag mono" id="inspectorRoomTag">TAHAP 02</span>
-              <h3 class="inspector-title" id="inspectorTitle">Jurnal Umum</h3>
+              <span class="inspector-tag" id="inspectorRoomTag"></span>
+              <h3 class="inspector-title" id="inspectorTitle"></h3>
               <p class="inspector-desc" id="inspectorDesc"></p>
             </div>
             <div class="inspector-actions" id="inspectorHeaderActions"></div>
@@ -295,76 +173,53 @@
 
   </main>
 
-  <!-- Scalloped SVG Divider -->
-  <div class="footer-wave" aria-hidden="true">
-    <svg viewBox="0 0 1440 80" preserveAspectRatio="none">
-      <path d="M0,40 Q90,0 180,40 T360,40 T540,40 T720,40 T900,40 T1080,40 T1260,40 T1440,40 L1440,80 L0,80 Z" fill="#1B2A4A"></path>
-    </svg>
-  </div>
-
-  <!-- 7. EDITORIAL FOOTER -->
   <footer class="site-footer" id="penutup">
     <div class="container">
       <div class="footer-top-grid">
         <div>
-          <span class="eyebrow eyebrow-light">Validasi Akhir Periode</span>
-          <h2 class="footer-title">Semua balance?</h2>
-          <p class="footer-desc">
-            Seluruh angka dari Jurnal Umum hingga Neraca Saldo Setelah Penutupan terhitung langsung dari satu sumber data terpusat.
-          </p>
+          <h2>Validasi akhir periode</h2>
+          <p id="footerNsspPill"></p>
           <div class="footer-pills">
-            <span class="footer-badge mono" id="footerNsspPill">NSSP Rp72.300.000 · Balanced</span>
-            <button type="button" class="pill-btn pill-coral" id="btnDownloadCsv">
+            <button type="button" class="btn primary" id="btnDownloadCsv">
               <i data-lucide="download"></i>
-              <span>Template CSV / Excel</span>
+              <span>Unduh CSV awal</span>
             </button>
-            <button type="button" class="pill-btn pill-outline-light" id="btnPrintSummary">
+            <button type="button" class="btn" id="btnPrintSummary">
               <i data-lucide="printer"></i>
-              <span>Cetak / PDF</span>
+              <span>Cetak tahap aktif / PDF</span>
             </button>
-            <button type="button" class="pill-btn pill-outline-light" id="btnResetAll">
+            <button type="button" class="btn" id="btnResetAll">
               <i data-lucide="refresh-cw"></i>
-              <span>Reset Data</span>
+              <span>Reset data</span>
             </button>
           </div>
         </div>
 
         <div class="team-card">
           <div class="team-card-head">
-            <span class="mono">TIM PROYEK · DESEMBER 2026</span>
-            <span class="mono" id="footerCourse">Pengantar Akuntansi</span>
+            <span >Tim proyek</span>
+            <span id="footerCourse">Pengantar Akuntansi</span>
           </div>
           <div class="team-grid" id="footerTeamGrid"></div>
         </div>
       </div>
 
-      <div class="footer-wordmark" aria-hidden="true">
-        <span>DS</span>
-        <span class="wm-emblem"><i data-lucide="scale"></i></span>
-        <span>Studio</span>
-      </div>
-
-      <div class="footer-bottom mono">
-        <span>DS Digital Studio · Siklus Akuntansi Perusahaan Jasa</span>
-      </div>
     </div>
   </footer>
 
-  <!-- Floating Keynote Stepper -->
-
   <!-- Slide-Over Detail Drawer -->
-  <div class="drawer" id="detailDrawer" aria-hidden="true">
+  <dialog class="drawer" id="detailDrawer" aria-labelledby="drawerEyebrow">
     <div class="drawer-backdrop" id="drawerBackdrop"></div>
-    <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Detail transaksi">
+    <div class="drawer-panel">
       <div class="drawer-head">
-        <span class="mono drawer-eyebrow" id="drawerEyebrow">DETAIL</span>
+        <span class="drawer-eyebrow" id="drawerEyebrow">DETAIL</span>
         <button type="button" class="icon-close" id="drawerClose" aria-label="Tutup panel">
-          <i data-lucide="x"></i>
+          Tutup
         </button>
       </div>
       <div class="drawer-content" id="drawerContent"></div>
     </div>
-  </div>
+  </dialog>
 
   <!-- Toast Notification Stack -->
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>

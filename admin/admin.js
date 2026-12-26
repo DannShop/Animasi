@@ -72,8 +72,13 @@
     document.documentElement.setAttribute('data-theme', theme);
     try { localStorage.setItem('ds-admin-theme', theme); } catch (e) {}
     var iconName = theme === 'dark' ? 'sun' : 'moon';
-    document.querySelectorAll('#themeToggle i, #loginThemeToggle i').forEach(function (i) {
-      i.setAttribute('data-lucide', iconName);
+    ['themeToggle', 'loginThemeToggle'].forEach(function (id) {
+      var button = $(id);
+      var icon = document.createElement('i');
+      if (id === 'themeToggle') icon.id = 'themeIcon';
+      icon.setAttribute('data-lucide', iconName);
+      button.replaceChildren(icon);
+      button.setAttribute('aria-label', theme === 'dark' ? 'Gunakan tema terang' : 'Gunakan tema gelap');
     });
     refreshIcons();
   }
@@ -110,6 +115,11 @@
 
   async function loadAllData() {
     if (!sb) return;
+    var status = $('loadStatus');
+    status.hidden = false;
+    status.className = 'muted';
+    status.textContent = 'Memuat data…';
+    $('refreshBtn').disabled = true;
     try {
       var [accRes, jrnRes, logRes] = await Promise.all([
         sb.from('accounts').select('*').order('code', { ascending: true }),
@@ -129,8 +139,14 @@
       renderJournals();
       renderLogs();
       renderHealth();
+      status.hidden = true;
     } catch (err) {
-      toast('Gagal memuat data: ' + (err.message || err));
+      status.className = 'error-box';
+      status.textContent = 'Data gagal dimuat. Periksa koneksi dan muat ulang.';
+      $('kpiBalanceState').textContent = 'Belum diperbarui';
+      $('kpiBalanceState').className = 'status-pill is-err';
+    } finally {
+      $('refreshBtn').disabled = false;
     }
   }
 
@@ -150,7 +166,7 @@
 
     var pill = $('kpiBalanceState');
     pill.textContent = cache.journals.length === 0 ? 'Belum ada data' : (balanced ? 'Seimbang' : 'Selisih ' + formatRp(Math.abs(totalDebit - totalCredit)));
-    pill.className = 'status-pill mono ' + (cache.journals.length === 0 ? '' : (balanced ? 'is-ok' : 'is-err'));
+    pill.className = 'status-pill ' + (cache.journals.length === 0 ? '' : (balanced ? 'is-ok' : 'is-err'));
   }
 
   // ---------- TAB AKUN (KODE, NAMA, KELOMPOK, SALDO NORMAL BISA DIEDIT SEMUA) ----------
@@ -186,14 +202,14 @@
       }
 
       return '<tr data-acc-code="' + esc(code) + '">' +
-        '<td><input type="text" class="search-input mono" data-field="code" value="' + esc(code) + '" style="width:92px;font-weight:600;"></td>' +
-        '<td><input type="text" class="search-input" data-field="name" value="' + esc(name) + '" style="width:100%;min-width:160px;"></td>' +
-        '<td><select class="search-input" data-field="group_name">' + grpOpts + '</select></td>' +
-        '<td><select class="search-input mono" data-field="normal_balance">' +
+        '<td><input type="text" class="search-input mono" aria-label="Kode" data-field="code" value="' + esc(code) + '"></td>' +
+        '<td><input type="text" class="search-input" aria-label="Nama" data-field="name" value="' + esc(name) + '"></td>' +
+        '<td><select class="search-input" aria-label="Kelompok" data-field="group_name">' + grpOpts + '</select></td>' +
+        '<td><select class="search-input" aria-label="Saldo normal" data-field="normal_balance">' +
           '<option value="D"' + (norm === 'D' ? ' selected' : '') + '>D (Debit)</option>' +
           '<option value="K"' + (norm === 'K' ? ' selected' : '') + '>K (Kredit)</option>' +
         '</select></td>' +
-        '<td><button type="button" class="btn btn-primary" data-save-acc="' + esc(code) + '" style="padding:0.35rem 0.7rem;font-size:0.78rem;">Simpan</button> <button type="button" class="btn btn-secondary btn-sm" data-edit-acc="">Batal</button></td>' +
+        '<td><button type="button" class="btn btn-primary" data-save-acc="' + esc(code) + '">Simpan</button> <button type="button" class="btn btn-secondary btn-sm" data-edit-acc="">Batal</button></td>' +
         '</tr>';
     }).join('');
   }
@@ -285,23 +301,26 @@
       var edit = g.key === editTx;
       var bad = g.d !== g.k;
       var head = '<header><span class="tag' + (g.type === 'AJP' ? ' ajp' : '') + '">' + (g.type === 'AJP' ? 'AJP' : 'JU') + '</span>' +
-        (edit ? '<input type="date" class="search-input" data-f="date" value="' + esc(g.date) + '">'
-              : '<span class="mono muted-xs">' + esc(g.date) + '</span>') +
+        (edit ? '<input type="date" class="search-input" aria-label="Tanggal" data-f="date" value="' + esc(g.date) + '">'
+              : '<span class="muted-xs">' + esc(g.date) + '</span>') +
         (bad ? '<span class="status-pill is-err">Tidak seimbang</span>' : '') + '</header>' +
         (edit ? '<input type="text" class="search-input wide" data-f="description" aria-label="Keterangan" value="' + esc(g.desc) + '">'
               : '<p>' + esc(g.desc) + '</p>');
       var lines = g.lines.map(function (l) {
         if (!edit) {
           return '<li><span' + (l.credit > 0 ? ' class="cr"' : '') + '>' + esc(accName(l.account_code)) + ' <small class="mono">' + esc(l.account_code) + '</small></span>' +
-            '<b class="mono">' + (l.debit ? formatRp(l.debit) : '') + '</b><b class="mono">' + (l.credit ? formatRp(l.credit) : '') + '</b></li>';
+            '<span class="tx-amounts">' +
+            (l.debit ? '<b>Debit <span class="mono">' + formatRp(l.debit) + '</span></b>' : '') +
+            (l.credit ? '<b>Kredit <span class="mono">' + formatRp(l.credit) + '</span></b>' : '') +
+            '</span></li>';
         }
         return '<li data-row="' + esc(l.row_id) + '"><select class="search-input" data-f="account_code" aria-label="Akun">' + buildAccountOptions(l.account_code) + '</select>' +
           '<label>Debit<input type="number" min="0" class="search-input mono" data-f="debit" value="' + (Number(l.debit) || 0) + '"></label>' +
           '<label>Kredit<input type="number" min="0" class="search-input mono" data-f="credit" value="' + (Number(l.credit) || 0) + '"></label></li>';
       }).join('');
       var foot = edit
-        ? '<span class="status-pill mono is-ok" data-bal>Seimbang</span><span><button type="button" class="btn btn-secondary btn-sm" data-tx="">Batal</button> <button type="button" class="btn btn-primary btn-sm" data-save-tx>Simpan</button></span>'
-        : '<span class="mono muted-xs">Total ' + formatRp(g.d) + '</span><button type="button" class="btn btn-secondary btn-sm" data-tx="' + g.key + '">Edit</button>';
+        ? '<span class="status-pill is-ok" data-bal>Seimbang</span><span><button type="button" class="btn btn-secondary btn-sm" data-tx="">Batal</button> <button type="button" class="btn btn-primary btn-sm" data-save-tx>Simpan</button></span>'
+        : '<span class="mono muted-xs">Total ' + formatRp(g.d) + '</span><button type="button" class="btn btn-secondary btn-sm" data-tx="' + esc(g.key) + '">Edit</button>';
       return '<article class="tx' + (edit ? ' is-edit' : '') + '">' + head + '<ul>' + lines + '</ul><footer>' + foot + '</footer></article>';
     }).join('') : '<p class="empty-cell">Belum ada transaksi.</p>';
     var card = document.querySelector('.tx.is-edit');
@@ -324,7 +343,7 @@
       lines.every(function (l) { return l.debit >= 0 && l.credit >= 0; });
     var pill = card.querySelector('[data-bal]');
     pill.textContent = d === k ? 'Seimbang ' + formatRp(d) : 'Selisih ' + formatRp(Math.abs(d - k));
-    pill.className = 'status-pill mono ' + (ok ? 'is-ok' : 'is-err');
+    pill.className = 'status-pill ' + (ok ? 'is-ok' : 'is-err');
     card.querySelector('[data-save-tx]').disabled = !ok;
   }
 
@@ -345,7 +364,7 @@
     var ajp = all.filter(function (g) { return g.type === 'AJP'; }).length;
     var last = cache.logs[0];
     var el = $('health');
-    el.className = 'glass-card health ' + (bad.length ? 'is-err' : (all.length ? 'is-ok' : ''));
+    el.className = 'panel health ' + (bad.length ? 'is-err' : (all.length ? 'is-ok' : ''));
     el.innerHTML = '<div><h2>' + (!all.length ? 'Belum ada jurnal' : bad.length ? bad.length + ' transaksi tidak seimbang' : 'Data jurnal seimbang') + '</h2>' +
       '<p class="muted">' + (all.length - ajp) + ' transaksi jurnal umum · ' + ajp + ' penyesuaian · Upload terakhir: ' +
       (last ? esc(new Date(last.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })) : 'belum ada') + '</p>' +
@@ -376,11 +395,11 @@
       }).format(new Date(l.created_at)) : '-';
       var st = l.status || 'success';
       return '<tr>' +
-        '<td data-label="Waktu" class="mono">' + esc(ts) + '</td>' +
+        '<td data-label="Waktu">' + esc(ts) + '</td>' +
         '<td data-label="File">' + esc(l.file_name || '-') + '</td>' +
-        '<td data-label="Oleh" class="mono">' + esc(currentUser && l.uploaded_by === currentUser.id ? currentUser.email : (l.uploaded_by || '-')) + '</td>' +
+        '<td data-label="Oleh">' + esc(currentUser && l.uploaded_by === currentUser.id ? currentUser.email : (l.uploaded_by || '-')) + '</td>' +
         '<td data-label="Baris" class="num mono">' + esc(l.row_count != null ? l.row_count : '-') + '</td>' +
-        '<td data-label="Status"><span class="status-pill mono ' + (st === 'success' ? 'is-ok' : 'is-err') + '">' + esc(st) + '</span></td>' +
+        '<td data-label="Status"><span class="status-pill ' + (st === 'success' ? 'is-ok' : 'is-err') + '">' + esc(st) + '</span></td>' +
         '</tr>';
     }).join('');
   }
@@ -565,7 +584,7 @@
         st.textContent = norm.balanced
           ? 'Seimbang (' + formatRp(norm.totalDebit) + ')'
           : 'Tidak seimbang (D: ' + formatRp(norm.totalDebit) + ' / K: ' + formatRp(norm.totalCredit) + ')';
-        st.className = 'status-pill mono ' + (norm.balanced ? 'is-ok' : 'is-err');
+        st.className = 'status-pill ' + (norm.balanced ? 'is-ok' : 'is-err');
 
         var keys = {}, ajpKeys = {};
         norm.lines.forEach(function (l) {
@@ -649,13 +668,21 @@
   function bindEvents() {
     $('themeToggle').addEventListener('click', toggleTheme);
     $('loginThemeToggle').addEventListener('click', toggleTheme);
-    $('refreshBtn').addEventListener('click', function () { loadAllData(); toast('Data diperbarui.'); });
+    $('refreshBtn').addEventListener('click', loadAllData);
     $('accountsSearch').addEventListener('input', renderAccounts);
     $('journalsSearch').addEventListener('input', renderJournals);
 
     $('accountsTableBody').addEventListener('click', function (e) {
       var edit = e.target.closest('[data-edit-acc]');
-      if (edit) { editAcc = edit.getAttribute('data-edit-acc') || null; return renderAccounts(); }
+      if (edit) {
+        var previous = editAcc;
+        editAcc = edit.getAttribute('data-edit-acc') || null;
+        renderAccounts();
+        var field = document.querySelector('[data-field="code"]');
+        var rowButton = document.querySelector('[data-edit-acc="' + CSS.escape(previous) + '"]');
+        (field || rowButton)?.focus();
+        return;
+      }
       var btn = e.target.closest('[data-save-acc]');
       if (btn) saveAccountRow(btn.getAttribute('data-save-acc'), btn.closest('tr'));
     });
@@ -663,7 +690,15 @@
     var list = $('journalList');
     list.addEventListener('click', function (e) {
       var t = e.target.closest('[data-tx]');
-      if (t) { editTx = t.getAttribute('data-tx') || null; return renderJournals(); }
+      if (t) {
+        var previous = editTx;
+        editTx = t.getAttribute('data-tx') || null;
+        renderJournals();
+        var field = document.querySelector('[data-f="date"]');
+        var editButton = document.querySelector('[data-tx="' + CSS.escape(previous) + '"]');
+        (field || editButton)?.focus();
+        return;
+      }
       if (e.target.closest('[data-save-tx]')) saveTx(e.target.closest('.tx'));
     });
     list.addEventListener('input', function (e) {
@@ -675,14 +710,14 @@
     document.querySelectorAll('.nav-tab').forEach(function (tab) {
       tab.addEventListener('click', function () {
         var name = tab.getAttribute('data-tab');
-        document.querySelectorAll('.nav-tab').forEach(function (t) { t.classList.toggle('is-active', t === tab); });
+        document.querySelectorAll('.nav-tab').forEach(function (t) { t.classList.toggle('is-active', t === tab); t.setAttribute('aria-pressed', t === tab); });
         document.querySelectorAll('.tab-panel').forEach(function (p) { p.hidden = p.id !== 'tab-' + name; });
       });
     });
 
     $('loginForm').addEventListener('submit', async function (e) {
       e.preventDefault();
-      if (!sb) { showLogin('Supabase belum dikonfigurasi di ../config.js.'); return; }
+      if (!sb) { showLogin('Layanan masuk belum tersedia.'); return; }
       var email = $('loginEmail').value.trim();
       var password = $('loginPassword').value;
       var btn = $('loginBtn');
@@ -692,7 +727,7 @@
       var { data, error } = await sb.auth.signInWithPassword({ email: email, password: password });
       btn.disabled = false;
       if (error) {
-        $('loginError').textContent = error.message || 'Email atau kata sandi salah.';
+        $('loginError').textContent = 'Gagal masuk. Periksa email, kata sandi, dan koneksi.';
         $('loginError').hidden = false;
         return;
       }
@@ -734,7 +769,11 @@
     bindEvents();
 
     if (!sb) {
+      if (!window.supabase && window.isDsSupabaseConfigured?.()) {
+        $('configAlert').textContent = 'Supabase gagal dimuat. Periksa koneksi dan muat ulang halaman.';
+      }
       $('configAlert').hidden = false;
+      $('loginBtn').disabled = true;
       showLogin('');
       return;
     }

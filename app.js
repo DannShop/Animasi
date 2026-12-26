@@ -2,7 +2,7 @@
  * ============================================================
  *  DS DIGITAL STUDIO — ACCOUNTING ENGINE & UI CONTROLLER
  *  Pure Vanilla ES6+ | Zero build step | Balanced double-entry
- *  Includes: Supabase Live Sync + Mobile/Tablet Responsive 3D
+ *  Includes: Supabase Live Sync
  *  Fixed: 100% Dynamic Account Resolver (Custom CoA Safe)
  * ============================================================
  */
@@ -25,18 +25,6 @@
     return n < 0 ? `-Rp${abs}` : `Rp${abs}`;
   };
 
-  const rpShort = (val) => {
-    const n = Math.round(Number(val) || 0);
-    const abs = Math.abs(n);
-    const sign = n < 0 ? "-" : "";
-    if (abs >= 1_000_000) {
-      const jt = (abs / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 2 });
-      return `${sign}Rp${jt} jt`;
-    }
-    if (abs >= 1_000) return `${sign}Rp${Math.round(abs / 1_000)} rb`;
-    return `${sign}Rp${abs}`;
-  };
-
   const refreshIcons = () => {
     if (window.lucide && typeof window.lucide.createIcons === "function") {
       window.lucide.createIcons();
@@ -49,10 +37,9 @@
     const el = document.createElement("div");
     el.className = "toast";
     el.textContent = msg;
-    stack.appendChild(el);
+    stack.replaceChildren(el);
     setTimeout(() => {
       el.style.opacity = "0";
-      el.style.transition = "opacity 0.25s ease";
       setTimeout(() => el.remove(), 260);
     }, 3200);
   };
@@ -364,35 +351,27 @@
   // Teks ringkasan mengikuti data aktif (jumlah transaksi/akun bisa berubah)
   const syncStaticText = () => {
     const n = baselineEngine.regTx.length, a = baselineEngine.adjTx.length;
-    const sc = state.base.walkthroughScenes;
-    if (sc[2]) sc[2].title = `${a} penyesuaian menyempurnakan laporan.`;
-    if (sc[3]) sc[3].caption = `Lanjutkan menggulir untuk memeriksa seluruh ${n} transaksi + ${a} AJP.`;
-    const lead = $("#heroLead");
-    if (lead) lead.textContent = lead.textContent.replace(/\d+ transaksi reguler dan \d+ penyesuaian/, `${n} transaksi reguler dan ${a} penyesuaian`);
-    const screen = $(".screen-title");
-    if (screen) screen.textContent = `${n} Transaksi & ${a} AJP Siap Diproses`;
+    $("#heroLead").textContent = `Studi kasus siklus akuntansi perusahaan jasa fotografi dengan ${n} transaksi reguler dan ${a} penyesuaian.`;
+    renderWalkthroughScenes();
   };
 
   // ---------- 1. Hero & Global Status ----------
   const renderHeroAndChrome = () => {
-    $("#heroBadgeText").textContent = `${state.base.meta.period} · NSSP ${rp(engine.nsspD)} · ${engine.isBalanced ? "Balanced" : "Cek Selisih"}`;
+    const source = state.base.isCustom ? "Supabase" : "Data lokal";
+    const applied = Object.values(state.sim).some(Boolean);
+    $("#heroBadgeText").textContent = `${state.base.meta.period} · ${source}${applied ? " · Simulasi aktif" : ""}`;
     $("#heroKpiNssp").textContent = rp(engine.nsspD);
-    $("#heroKpiRevenue").textContent = rpShort(engine.totalRev);
-    $("#heroKpiNet").textContent = rpShort(engine.netIncome);
-    $("#heroKpiAssets").textContent = rpShort(engine.totalAssetsNet);
+    $("#heroKpiRevenue").textContent = rp(engine.totalRev);
+    $("#heroKpiNet").previousElementSibling.textContent = engine.netIncome < 0 ? "Rugi bersih" : "Laba bersih";
+    $("#heroKpiNet").textContent = rp(engine.netIncome);
+    $("#heroKpiAssets").textContent = rp(engine.totalAssetsNet);
 
-    const pill = $("#navBalancePill");
-    pill.classList.toggle("unbalanced", !engine.isBalanced);
-    $("#navBalanceText").textContent = engine.isBalanced
-      ? `Balanced · ${rpShort(engine.nsspD)}`
-      : `Selisih ${rp(engine.nsspD - engine.nsspK)}`;
-
+    const status = engine.isBalanced ? "Seimbang" : "Tidak seimbang";
+    $("#navBalancePill").classList.toggle("unbalanced", !engine.isBalanced);
+    $("#navBalanceText").textContent = status;
     $("#bpStatusPill").classList.toggle("err", !engine.isBalanced);
-    $("#bpStatusPill").textContent = engine.isBalanced
-      ? `Debit = Kredit · Selisih Rp0`
-      : `Tidak seimbang · ${rp(engine.nsspD - engine.nsspK)}`;
-
-    $("#footerNsspPill").textContent = `NSSP ${rp(engine.nsspD)} · ${engine.isBalanced ? "Balanced" : "Perlu Cek"}`;
+    $("#bpStatusPill").textContent = engine.isBalanced ? "Debit = Kredit · Selisih Rp0" : "Periksa selisih debit dan kredit";
+    $("#footerNsspPill").textContent = `NSSP · Debit ${rp(engine.nsspD)} · Kredit ${rp(engine.nsspK)} · ${status}`;
     $("#footerCourse").textContent = state.base.meta.course;
     $("#footerTeamGrid").innerHTML = state.base.meta.team.map((m) => `
       <div class="team-item">
@@ -402,136 +381,30 @@
     `).join("");
   };
 
-  // ---------- 2. Sticky Scroll Walkthrough & Portal Laptop ----------
-  const sceneSvg = (idx) => {
-    const svgs = [
-      `<svg class="wt-scene-svg" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice">
-        <defs><linearGradient id="g0" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#14213D"/><stop offset="100%" stop-color="#27406B"/></linearGradient></defs>
-        <rect width="1200" height="720" fill="url(#g0)"/>
-        <g opacity="0.16" stroke="#93C5FD" stroke-width="1.5">
-          <line x1="0" y1="180" x2="1200" y2="180"/><line x1="0" y1="360" x2="1200" y2="360"/><line x1="0" y1="540" x2="1200" y2="540"/>
-          <line x1="240" y1="0" x2="240" y2="720"/><line x1="600" y1="0" x2="600" y2="720"/><line x1="960" y1="0" x2="960" y2="720"/>
-        </g>
-        <g transform="translate(670,130)">
-          <rect x="0" y="0" width="290" height="360" rx="22" fill="#FBF9F5" opacity="0.96"/>
-          <rect x="30" y="34" width="110" height="14" rx="7" fill="#FF6B4A"/>
-          <rect x="30" y="72" width="220" height="12" rx="6" fill="#CBD5E1"/>
-          <rect x="30" y="98" width="180" height="12" rx="6" fill="#E2E8F0"/>
-          <rect x="30" y="150" width="230" height="60" rx="12" fill="#EDF4FB"/>
-          <text x="48" y="188" font-family="JetBrains Mono" font-size="22" font-weight="700" fill="#1B2A4A">Rp35.000.000</text>
-          <rect x="30" y="232" width="230" height="60" rx="12" fill="#ECFDF5"/>
-          <text x="48" y="270" font-family="JetBrains Mono" font-size="22" font-weight="700" fill="#065F46">Rp14.400.000</text>
-        </g>
-        <circle cx="880" cy="490" r="170" fill="#FF6B4A" opacity="0.16"/>
-      </svg>`,
-      `<svg class="wt-scene-svg" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice">
-        <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0E3B39"/><stop offset="100%" stop-color="#1E6A63"/></linearGradient></defs>
-        <rect width="1200" height="720" fill="url(#g1)"/>
-        <g transform="translate(610,190)">
-          <line x1="20" y1="150" x2="430" y2="115" stroke="#FBF9F5" stroke-width="10" stroke-linecap="round"/>
-          <line x1="225" y1="40" x2="225" y2="300" stroke="#FBF9F5" stroke-width="10" stroke-linecap="round"/>
-          <rect x="135" y="294" width="180" height="22" rx="11" fill="#6EE7B7"/>
-          <circle cx="85" cy="210" r="64" fill="#FBF9F5" opacity="0.95"/>
-          <text x="85" y="218" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="20" font-weight="800" fill="#0E3B39">DEBIT</text>
-          <circle cx="365" cy="180" r="64" fill="#FF6B4A"/>
-          <text x="365" y="188" text-anchor="middle" font-family="Plus Jakarta Sans" font-size="20" font-weight="800" fill="#FBF9F5">KREDIT</text>
-        </g>
-      </svg>`,
-      `<svg class="wt-scene-svg" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice">
-        <defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4A251B"/><stop offset="100%" stop-color="#9A4320"/></linearGradient></defs>
-        <rect width="1200" height="720" fill="url(#g2)"/>
-        <g transform="translate(560,150)">
-          ${[0,1,2,3,4].map((i) => `<g transform="translate(${i*16},${i*68})">
-            <rect width="420" height="54" rx="14" fill="rgba(251,249,245,0.14)" stroke="rgba(251,249,245,0.32)"/>
-            <circle cx="28" cy="27" r="10" fill="#FDE68A"/>
-            <rect x="54" y="20" width="${180 + (i%3)*45}" height="14" rx="7" fill="rgba(251,249,245,0.72)"/>
-          </g>`).join("")}
-        </g>
-      </svg>`,
-      `<svg class="wt-scene-svg" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice">
-        <rect width="1200" height="720" fill="#112036"/>
-        <circle cx="600" cy="360" r="340" fill="#2563EB" opacity="0.22"/>
-      </svg>`
-    ];
-    return svgs[idx] || svgs[0];
-  };
-
+  // ---------- 2. Alur pencatatan ----------
   const renderWalkthroughScenes = () => {
-    const stack = $("#wtSceneStack");
-    stack.innerHTML = state.base.meta ? state.base.walkthroughScenes.map((sc, i) => `
-      <div class="wt-scene ${i === 0 ? "active" : ""}" style="background:${sc.bg}">
-        ${sc.imageUrl ? `<img src="${esc(sc.imageUrl)}" alt="${esc(sc.title)}" />` : sceneSvg(i)}
-      </div>
-    `).join("") : "";
+    const captions = [
+      "Kumpulkan nota sewa, faktur pemotretan, dan bukti uang muka klien.",
+      "Tentukan akun yang berubah dan pastikan jumlah debit sama dengan kredit.",
+      `Catat ${baselineEngine.adjTx.length} penyesuaian sebelum menyusun laporan.`,
+      "Telusuri saldo setiap akun dari jurnal umum dan jurnal penyesuaian."
+    ];
+    $("#wtSceneStack").innerHTML = state.base.walkthroughScenes.map((scene, i) => `
+      <li class="wt-scene">
+        <h3>${esc(i === 3 ? "Buku besar" : scene.label.split(" · ").pop())}</h3>
+        <p>${esc(captions[i] || scene.caption)}</p>
+      </li>`).join("");
   };
 
-  // Layar tegak (HP/tablet): bingkai gambar ke objeknya supaya tidak terpotong
-  const SCENE_BOX = ["650 110 340 420", "610 200 450 340", "540 130 524 366"];
-  const fitScenes = () => {
-    const tall = window.innerWidth / window.innerHeight < 1.25;
-    $$(".wt-scene-svg").forEach((svg, i) => {
-      if (!SCENE_BOX[i]) return;
-      svg.setAttribute("viewBox", tall ? SCENE_BOX[i] : "0 0 1200 720");
-      svg.setAttribute("preserveAspectRatio", tall ? "xMidYMid meet" : "xMidYMid slice");
-      svg.classList.toggle("fit", tall);
-    });
-  };
-
-  let wtTicking = false;
-  const updateWalkthroughScroll = () => {
-    const wrap = $("#walkthrough");
-    const rect = wrap.getBoundingClientRect();
-    const scrollable = Math.max(1, wrap.offsetHeight - window.innerHeight);
-    const progress = Math.min(1, Math.max(0, -rect.top / scrollable));
-
-    $("#wtProgressBar").style.width = `${(progress * 100).toFixed(1)}%`;
-
-    const scenes = state.base.walkthroughScenes;
-    const idx = Math.min(scenes.length - 1, Math.floor(progress * scenes.length));
-    $$(".wt-scene").forEach((el, i) => el.classList.toggle("active", i === idx));
-
-    const sc = scenes[idx];
-    $("#wtCounter").textContent = `${sc.step} / 0${scenes.length}`;
-    $("#wtLabel").textContent = sc.label;
-    $("#wtTitle").textContent = sc.title;
-    $("#wtCaption").textContent = sc.caption;
-
-    const portal = $("#wtPortalFrame");
-    if (progress > 0.62) {
-      const p = (progress - 0.62) / 0.38;
-      const eased = p * p * (3 - 2 * p);
-      let start = 0.72, end = 3.27;
-      if (window.innerWidth <= 1024) {
-        const shell = $(".laptop-shell");
-        end = Math.min((window.innerWidth * 0.94) / (shell.offsetWidth * 1.12), (window.innerHeight * 0.7) / shell.offsetHeight);
-        start = end * 0.7;
-      }
-      const scale = start + eased * (end - start);
-      portal.style.opacity = String(Math.min(1, p * 2.2));
-      portal.style.transform = `scale(${scale.toFixed(3)})`;
-    } else {
-      portal.style.opacity = "0";
-      portal.style.transform = "scale(0.72)";
-    }
-    wtTicking = false;
-  };
-
-  // ---------- 3. Katalog Transaksi & CoA ----------
-  const categoryTone = (cat) => {
-    if (cat === "Kas Masuk") return { cls: "tone-emerald", rim: "rim-in", icon: "trending-up" };
-    if (cat === "Pendapatan") return { cls: "tone-emerald", rim: "rim-in", icon: "receipt" };
-    if (cat === "Kas Keluar") return { cls: "tone-coral", rim: "rim-out", icon: "wallet" };
-    if (cat === "Beban") return { cls: "tone-coral", rim: "rim-out", icon: "wallet" };
-    if (cat === "AJP") return { cls: "tone-amber", rim: "rim-ajp", icon: "sliders-horizontal" };
-    if (cat === "Ekuitas") return { cls: "tone-indigo", rim: "", icon: "scale" };
-    return { cls: "tone-blue", rim: "", icon: "receipt" };
-  };
-
+  // ---------- 3. Katalog transaksi dan akun ----------
   const renderCatalog = () => {
     const { regTx, adjTx } = engine;
     const allTx = regTx.concat(adjTx);
     $("#catalogCount").textContent = String(allTx.length);
 
+    $("#coaCount").textContent = String(state.base.coa.length);
+    $("#modeTxBtn").setAttribute("aria-pressed", state.catalogMode === "tx");
+    $("#modeCoaBtn").setAttribute("aria-pressed", state.catalogMode === "coa");
     const filters = state.catalogMode === "tx"
       ? ["Semua", "Kas Masuk", "Kas Keluar", "Pendapatan", "Beban", "Aset", "Ekuitas", "AJP"]
       : ["Semua", "Aset", "Liabilitas", "Ekuitas", "Pendapatan", "Beban"];
@@ -539,7 +412,7 @@
     if (!filters.includes(state.catalogFilter)) state.catalogFilter = "Semua";
 
     $("#filterPills").innerHTML = filters.map((f) => `
-      <button type="button" class="filter-pill ${state.catalogFilter === f ? "active" : ""}" data-filter="${esc(f)}">${esc(f)}</button>
+      <button type="button" class="filter-pill ${state.catalogFilter === f ? "active" : ""}" aria-pressed="${state.catalogFilter === f}" data-filter="${esc(f)}">${esc(f)}</button>
     `).join("");
 
     const grid = $("#catalogGrid");
@@ -550,20 +423,11 @@
 
       grid.innerHTML = list.map((tx) => {
         const tot = tx.lines.reduce((s, l) => s + (Number(l.debit) || 0), 0);
-        const tone = categoryTone(tx.category);
-        const prefix = tx.category === "Kas Masuk" ? "+" : (tx.category === "Beban" || tx.category === "Kas Keluar") ? "-" : "";
         return `
-          <button type="button" class="tx-card" data-open-tx="${esc(tx.id)}">
-            <div class="tx-medallion-wrap">
-              <div class="tx-medallion ${tone.cls}"><i data-lucide="${tone.icon}"></i></div>
-              <span class="tx-badge-rim ${tone.rim}">${prefix}${rpShort(tot).replace("Rp", "")}</span>
-            </div>
-            <div class="tx-meta">${esc(tx.id)} · ${esc(tx.date)} · ${esc(tx.category)}</div>
-            <h3 class="tx-title">${esc(tx.desc)}</h3>
-            <div class="tx-foot">
-              <span>Lihat Jurnal D/K</span>
-              <i data-lucide="arrow-right"></i>
-            </div>
+          <button type="button" class="tx-card" data-open-tx="${esc(tx.id)}" aria-haspopup="dialog">
+            <span class="tx-meta">${esc(tx.id)} · ${esc(tx.date)} · ${esc(tx.category)}</span>
+            <span class="tx-title">${esc(tx.desc)}</span>
+            <span class="tx-foot"><span class="mono">${rp(tot)}</span>Detail <i data-lucide="arrow-right"></i></span>
           </button>`;
       }).join("");
     } else {
@@ -575,19 +439,13 @@
         const bal = engine.nsd[acc.code] || 0;
         return `
           <button type="button" class="tx-card" data-open-coa="${esc(acc.code)}">
-            <div style="width:100%;display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
-              <span class="coa-card-code">${esc(acc.code)}</span>
-              <span class="coa-tag-dk ${acc.normal === "D" ? "dk-d" : "dk-k"}">Normal ${acc.normal}</span>
-            </div>
-            <div class="tx-meta">${esc(acc.group)}</div>
-            <h3 class="tx-title" style="margin-bottom:0.4rem;">${esc(acc.name)}</h3>
-            <div class="tx-foot">
-              <span class="mono" style="color:var(--indigo);font-weight:700;">${rp(bal)}</span>
-              <span style="display:inline-flex;align-items:center;gap:0.25rem;">Buku Besar <i data-lucide="arrow-right"></i></span>
-            </div>
+            <span class="tx-meta"><span class="mono">${esc(acc.code)}</span> · ${esc(acc.group)} · Normal ${acc.normal === "D" ? "debit" : "kredit"}</span>
+            <span class="tx-title">${esc(acc.name)}</span>
+            <span class="tx-foot"><span class="mono">${rp(bal)}</span>Buku besar <i data-lucide="arrow-right"></i></span>
           </button>`;
       }).join("");
     }
+    if (!grid.childElementCount) grid.innerHTML = '<p role="status">Tidak ada hasil untuk kategori ini.</p>';
     refreshIcons();
   };
 
@@ -599,21 +457,27 @@
     const delta = state.simPreview[item.key] || 0;
     const previewVal = baseVal + delta;
 
-    $("#simChips").innerHTML = simItems.map((it) => `
+    if (!$("#simChips").childElementCount) $("#simChips").innerHTML = simItems.map((it) => `
       <button type="button" class="sim-chip ${it.key === item.key ? "active" : ""}" data-sim-key="${it.key}">${esc(it.label)}</button>
     `).join("");
 
+    $$("#simChips button").forEach((button) => {
+      const selected = button.dataset.simKey === item.key;
+      button.classList.toggle("active", selected);
+      button.setAttribute("aria-pressed", selected);
+    });
     const slider = $("#simSlider");
     slider.min = item.min;
     slider.max = item.max;
     slider.step = item.step;
     slider.value = delta;
+    slider.setAttribute("aria-valuetext", rp(previewVal));
 
     $("#simActiveName").textContent = item.label;
     $("#simReadout").textContent = rp(previewVal);
-    $("#simSliderMin").textContent = rpShort(baseVal + item.min);
-    $("#simSliderMax").textContent = rpShort(baseVal + item.max);
-    $("#simHint").textContent = `Penyesuaian berpasangan otomatis dengan akun ${item.contra} agar Debit = Kredit tetap seimbang.`;
+    $("#simSliderMin").textContent = rp(baseVal + item.min);
+    $("#simSliderMax").textContent = rp(baseVal + item.max);
+    $("#simHint").textContent = `Nilai awal ${rp(baseVal)} · Akun lawan ${item.contra}.`;
 
     const dTag = $("#simReadoutDelta");
     dTag.textContent = delta === 0 ? "Sesuai data awal" : `${delta > 0 ? "+" : ""}${rp(delta)} dari awal`;
@@ -623,63 +487,57 @@
     const pv = computeAccounting(reg, adj);
     const netDiff = pv.netIncome - baselineEngine.netIncome;
 
-    $("#simCenterLabel").textContent = "Laba Bersih";
+    $("#simCenterLabel").textContent = pv.netIncome >= 0 ? "Laba bersih" : "Rugi bersih";
     $("#simCenterVal").textContent = rp(pv.netIncome);
     const cDelta = $("#simCenterDelta");
     cDelta.textContent = netDiff === 0 ? "Sesuai data awal" : `${netDiff > 0 ? "+" : ""}${rp(netDiff)}`;
     cDelta.classList.toggle("neg", netDiff < 0);
 
-    const segs = [
-      { val: Math.max(0, pv.totalAssetsNet), color: "#1B2A4A" },
-      { val: Math.max(0, pv.netIncome), color: "#0D9488" },
-      { val: Math.max(0, pv.totalExp), color: "#FF6B4A" },
-      { val: Math.max(0, pv.totalLiab), color: "#D97706" }
+    // Each pair shares the same zero and scale, including loss scenarios.
+    const metrics = [
+      ["Pendapatan", "totalRev"], ["Beban", "totalExp"], ["Laba bersih", "netIncome"],
+      ["Modal akhir", "modalAkhir"], ["Aset bersih", "totalAssetsNet"], ["Liabilitas", "totalLiab"]
     ];
-    const total = segs.reduce((s, x) => s + x.val, 0) || 1;
-    const circ = 2 * Math.PI * 118;
-    let offset = 0;
-
-    const svg = $("#simDonutSvg");
-    const circles = segs.map((sg) => {
-      const len = (sg.val / total) * circ;
-      const html = `<circle class="arc-seg" cx="160" cy="160" r="118" fill="none" stroke="${sg.color}" stroke-width="26" stroke-dasharray="${len.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}"></circle>`;
-      offset += len;
-      return html;
-    }).join("");
-    svg.innerHTML = `<circle cx="160" cy="160" r="118" fill="none" stroke="#E5DEC9" stroke-width="26"></circle>${circles}`;
-
-    $("#simKpiGrid").innerHTML = `
-      <div class="sim-kpi-tile"><span>Pendapatan</span><strong>${rpShort(pv.totalRev)}</strong></div>
-      <div class="sim-kpi-tile"><span>Modal Akhir</span><strong>${rpShort(pv.modalAkhir)}</strong></div>
-      <div class="sim-kpi-tile"><span>Total Neraca</span><strong>${rpShort(pv.totalAssetsNet)}</strong></div>
-    `;
+    const values = metrics.flatMap(([, key]) => [baselineEngine[key], pv[key]]);
+    const min = Math.min(0, ...values);
+    const span = Math.max(0, ...values) - min || 1;
+    const bar = (value) => `<svg viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true">
+      <rect x="${100 * (Math.min(0, value) - min) / span}" width="${100 * Math.abs(value) / span}" height="5" />
+    </svg>`;
+    $("#simKpiGrid").innerHTML = `<table class="comparison">
+      <thead><tr><th>Indikator</th><th>Awal</th><th>Pratinjau</th></tr></thead>
+      <tbody>${metrics.map(([label, key]) => `<tr>
+        <th scope="row">${label}</th>
+        <td>${rp(baselineEngine[key])}${bar(baselineEngine[key])}</td>
+        <td>${rp(pv[key])}${bar(pv[key])}</td>
+      </tr>`).join("")}</tbody></table>`;
   };
 
   // ---------- 6. Tab Siklus Akuntansi ----------
   const STAGES = [
     ["transaksi", "Transaksi", "Daftar transaksi selama periode berjalan."],
-    ["pda", "PDA", "Pengaruh tiap transaksi pada Aset = Liabilitas + Ekuitas."],
-    ["jurnal", "Jurnal Umum", "Pencatatan kronologis transaksi reguler (tanpa penyesuaian)."],
-    ["buku-besar", "Buku Besar", "Posting per akun. Kolom Ref menunjukkan asal: JU atau AJP."],
-    ["nssb", "Neraca Saldo", "Saldo akun sebelum penyesuaian."],
-    ["ajp", "AJP", "Jurnal penyesuaian akhir periode."],
-    ["nsd", "NS Disesuaikan", "Saldo akun setelah penyesuaian."],
-    ["lajur", "Worksheet", "Neraca lajur 10 kolom."],
-    ["laporan", "Laporan Keuangan", "Laba Rugi, Perubahan Ekuitas, dan Posisi Keuangan."],
-    ["jp", "Jurnal Penutup", "Menutup Pendapatan, Beban, dan Prive."],
-    ["nssp", "NSSP", "Neraca saldo setelah penutupan, hanya akun riil."]
+    ["pda", "Persamaan dasar akuntansi", "Pengaruh tiap transaksi pada Aset = Liabilitas + Ekuitas."],
+    ["jurnal", "Jurnal umum", "Pencatatan kronologis transaksi reguler (tanpa penyesuaian)."],
+    ["buku-besar", "Buku besar", "Posting per akun. Kolom Ref menunjukkan asal: JU atau AJP."],
+    ["nssb", "Neraca saldo sebelum penyesuaian", "Saldo akun sebelum penyesuaian."],
+    ["ajp", "Jurnal penyesuaian", "Penyesuaian akhir periode (AJP)."],
+    ["nsd", "Neraca saldo disesuaikan", "Saldo akun setelah penyesuaian."],
+    ["lajur", "Neraca lajur", "Worksheet 10 kolom debit dan kredit."],
+    ["laporan", "Laporan keuangan", ""],
+    ["jp", "Jurnal penutup", "Menutup Pendapatan, Beban, dan Prive."],
+    ["nssp", "Neraca saldo setelah penutupan", "Saldo akun riil setelah penutupan (NSSP)."]
   ].map(([id, label, desc]) => ({ id, label, desc }));
 
-  const tableHtml = (head, rows, foot = "") => `<div class="table-scroll"><table class="acc-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody>${foot ? `<tfoot><tr>${foot}</tr></tfoot>` : ""}</table></div>`;
+  const tableHtml = (head, rows, foot = "") => `<div class="table-scroll" tabindex="0"><table class="acc-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody>${foot ? `<tfoot><tr>${foot}</tr></tfoot>` : ""}</table></div>`;
 
   const journalHtml = (list) => {
     let d = 0, k = 0;
     const rows = list.map((tx) => tx.lines.map((l, i) => {
       d += Number(l.debit) || 0; k += Number(l.credit) || 0;
-      return `<tr><td class="mono">${i ? "" : esc(tx.date)}</td><td class="${l.credit > 0 ? "indent-credit" : ""}">${esc(engine.coaMap[l.code]?.name || l.code)}</td><td class="mono">${esc(l.code)}</td><td class="num">${l.debit ? rp(l.debit) : "-"}</td><td class="num">${l.credit ? rp(l.credit) : "-"}</td></tr>`;
+      return `<tr class="${i ? "" : "entry-start"}"><td class="mono">${i ? "" : esc(tx.date)}</td><td class="${l.credit > 0 ? "indent-credit" : ""}">${esc(engine.coaMap[l.code]?.name || l.code)}${i ? "" : `<small>${esc(tx.desc)}</small>`}</td><td class="mono">${esc(l.code)}</td><td class="num">${l.debit ? rp(l.debit) : "-"}</td><td class="num">${l.credit ? rp(l.credit) : "-"}</td></tr>`;
     }).join("")).join("");
-    return tableHtml(`<th>Tanggal</th><th>Nama Akun</th><th>Ref</th><th class="num">Debit</th><th class="num">Kredit</th>`, rows,
-      `<td colspan="3">TOTAL</td><td class="num">${rp(d)}</td><td class="num">${rp(k)}</td>`);
+    return tableHtml(`<th>Tanggal</th><th>Nama akun / keterangan</th><th>Ref</th><th class="num">Debit</th><th class="num">Kredit</th>`, rows,
+      `<td colspan="3">Total</td><td class="num">${rp(d)}</td><td class="num">${rp(k)}</td>`);
   };
 
   const pdaHtml = () => {
@@ -700,7 +558,7 @@
     const sum = (group) => cols.reduce((s, a, i) => s + (a.group === group ? totals[i] : 0), 0);
     const ok = sum("Aset") === sum("Liabilitas") + eq;
     return tableHtml(`<th>No</th><th>Tanggal</th>${cols.map((a) => `<th class="num">${esc(a.name)}</th>`).join("")}<th class="num">Ekuitas</th><th>Keterangan</th>`, rows,
-      `<td colspan="2">TOTAL</td>${totals.map(cell).join("")}${cell(eq)}<td></td>`) +
+      `<td colspan="2">Total</td>${totals.map(cell).join("")}${cell(eq)}<td></td>`) +
       `<p><span class="status-inline ${ok ? "status-ok" : "status-warn"}">Aset ${rp(sum("Aset"))} = Liabilitas + Ekuitas ${rp(sum("Liabilitas") + eq)}</span></p>`;
   };
 
@@ -708,16 +566,26 @@
     state.base.coa.filter((a) => bal[a.code]).map((a) => {
       const { d, k } = engine.toDK(a.code, bal[a.code]);
       return `<tr><td class="mono">${esc(a.code)}</td><td>${esc(a.name)}</td><td class="num">${d ? rp(d) : "-"}</td><td class="num">${k ? rp(k) : "-"}</td></tr>`;
-    }).join(""), `<td colspan="2">TOTAL</td><td class="num">${rp(tot.td)}</td><td class="num">${rp(tot.tk)}</td>`);
+    }).join(""), `<td colspan="2">Total</td><td class="num">${rp(tot.td)}</td><td class="num">${rp(tot.tk)}</td>`);
 
   const trialNssp = (rows) => tableHtml(`<th>Kode</th><th>Nama Akun</th><th>Kelompok</th><th class="num">Debit</th><th class="num">Kredit</th>`, rows,
-    `<td colspan="3">TOTAL NSSP</td><td class="num">${rp(engine.nsspD)}</td><td class="num">${rp(engine.nsspK)}</td>`);
+    `<td colspan="3">Total NSSP</td><td class="num">${rp(engine.nsspD)}</td><td class="num">${rp(engine.nsspK)}</td>`);
 
   const renderFloorplan = () => {
     const bar = $("#cycleTabs");
-    bar.innerHTML = STAGES.map((r, i) => `<button type="button" role="tab" aria-selected="${r.id === state.activeRoom}" class="cycle-tab ${r.id === state.activeRoom ? "active" : ""}" data-room-id="${r.id}">${i + 1}. ${r.label}</button>`).join("");
-    const on = bar.querySelector(".active");
-    if (on) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
+    if (!bar.childElementCount) {
+      bar.innerHTML = STAGES.map((r, i) => `<button type="button" role="tab" id="stage-${r.id}" aria-controls="inspectorCard" class="cycle-tab" data-room-id="${r.id}">${i + 1}. ${r.label}</button>`).join("");
+    }
+    for (const tab of bar.children) {
+      const active = tab.dataset.roomId === state.activeRoom;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", active);
+      tab.tabIndex = active ? 0 : -1;
+      if (active) {
+        $("#inspectorCard").setAttribute("aria-labelledby", tab.id);
+        bar.scrollLeft = tab.offsetLeft - 6;
+      }
+    }
     renderInspector();
   };
 
@@ -725,8 +593,9 @@
     const idx = Math.max(0, STAGES.findIndex((r) => r.id === state.activeRoom));
     const room = STAGES[idx];
 
-    $("#inspectorRoomTag").textContent = `Tahap ${idx + 1} dari ${STAGES.length} · ${state.base.meta.period}`;
+    $("#inspectorRoomTag").textContent = `Tahap ${idx + 1} dari ${STAGES.length} · ${state.base.meta.period}${Object.values(state.sim).some(Boolean) ? " · Simulasi aktif" : ""}`;
     $("#inspectorTitle").textContent = room.label;
+    $("#inspectorDesc").hidden = !room.desc;
     $("#inspectorDesc").textContent = room.desc;
 
     const actions = $("#inspectorHeaderActions");
@@ -744,7 +613,7 @@
       const selAcc = engine.coaMap[state.ledgerCode] || state.base.coa[0];
       const moves = engine.ledgers[selAcc.code] || [];
       const pills = state.base.coa.map((a) => `
-        <button type="button" class="acct-pill ${a.code === selAcc.code ? "active" : ""}" data-ledger-code="${a.code}">${a.code} · ${esc(a.name)}</button>
+        <button type="button" class="acct-pill ${a.code === selAcc.code ? "active" : ""}" data-ledger-code="${esc(a.code)}">${esc(a.code)} · ${esc(a.name)}</button>
       `).join("");
 
       const rows = moves.length ? moves.map((m) => `
@@ -755,15 +624,15 @@
           <td class="num">${m.debit ? rp(m.debit) : "-"}</td>
           <td class="num">${m.credit ? rp(m.credit) : "-"}</td>
           <td class="num"><strong>${rp(m.balance)}</strong></td>
-        </tr>`).join("") : `<tr><td colspan="6" style="text-align:center;color:var(--muted);">Tidak ada mutasi pada akun ini.</td></tr>`;
+        </tr>`).join("") : `<tr><td colspan="6" class="secondary">Tidak ada mutasi pada akun ini.</td></tr>`;
 
       body.innerHTML = `
-        <div class="account-pill-bar">${pills}</div>
-        <div style="margin-bottom:0.85rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
-          <strong>${esc(selAcc.code)} — ${esc(selAcc.name)} <span style="color:var(--muted);font-weight:500;">(Saldo normal: ${selAcc.normal === "D" ? "Debit" : "Kredit"})</span></strong>
-          <span class="status-inline status-ok">Saldo Akhir: ${rp(engine.nsd[selAcc.code] || 0)}</span>
+        <div class="account-pill-bar" role="group" aria-label="Pilih akun">${pills}</div>
+        <div class="ledger-head">
+          <strong>${esc(selAcc.code)} — ${esc(selAcc.name)} <span class="secondary">(Saldo normal: ${selAcc.normal === "D" ? "Debit" : "Kredit"})</span></strong>
+          <span class="mono">Saldo akhir ${rp(engine.nsd[selAcc.code] || 0)}</span>
         </div>
-        <div class="table-scroll">
+        <div class="table-scroll" tabindex="0">
           <table class="acc-table">
             <thead><tr><th>Tanggal</th><th>Ref</th><th>Keterangan</th><th class="num">Debit</th><th class="num">Kredit</th><th class="num">Saldo Berjalan</th></tr></thead>
             <tbody>${rows}</tbody>
@@ -781,7 +650,7 @@
         const rows = w.map((r) => {
           lrD += r.lrD; lrK += r.lrK; nrD += r.nrD; nrK += r.nrK;
           return `<tr>
-            <td class="mono">${r.code}</td>
+            <td class="mono">${esc(r.code)}</td>
             <td>${esc(r.name)}</td>
             <td class="num">${r.uD ? rp(r.uD) : "-"}</td><td class="num">${r.uK ? rp(r.uK) : "-"}</td>
             <td class="num">${r.aD ? rp(r.aD) : "-"}</td><td class="num">${r.aK ? rp(r.aK) : "-"}</td>
@@ -792,19 +661,19 @@
         }).join("");
         const laba = engine.netIncome;
         body.innerHTML = `
-          <div class="table-scroll">
+          <div class="table-scroll" tabindex="0">
             <table class="acc-table wide-sheet">
               <thead>
                 <tr class="group-row">
-                  <th colspan="2">Akun</th><th colspan="2">NSSB</th><th colspan="2">AJP</th><th colspan="2">NSD</th><th colspan="2">Laba Rugi</th><th colspan="2">Neraca</th>
+                  <th scope="colgroup" colspan="2">Akun</th><th scope="colgroup" colspan="2">NSSB</th><th scope="colgroup" colspan="2">AJP</th><th scope="colgroup" colspan="2">NSD</th><th scope="colgroup" colspan="2">Laba Rugi</th><th scope="colgroup" colspan="2">Neraca</th>
                 </tr>
                 <tr>
                   <th>Kode</th><th>Nama</th>
-                  <th class="num">D</th><th class="num">K</th>
-                  <th class="num">D</th><th class="num">K</th>
-                  <th class="num">D</th><th class="num">K</th>
-                  <th class="num">D</th><th class="num">K</th>
-                  <th class="num">D</th><th class="num">K</th>
+                  <th class="num">Debit</th><th class="num">Kredit</th>
+                  <th class="num">Debit</th><th class="num">Kredit</th>
+                  <th class="num">Debit</th><th class="num">Kredit</th>
+                  <th class="num">Debit</th><th class="num">Kredit</th>
+                  <th class="num">Debit</th><th class="num">Kredit</th>
                 </tr>
               </thead>
               <tbody>
@@ -819,7 +688,7 @@
               </tbody>
               <tfoot>
                 <tr>
-                  <td colspan="2">TOTAL</td>
+                  <td colspan="2">Total</td>
                   <td class="num">${rp(engine.nssbTot.td)}</td><td class="num">${rp(engine.nssbTot.tk)}</td>
                   <td class="num">${rp(engine.ajpTotD)}</td><td class="num">${rp(engine.ajpTotK)}</td>
                   <td class="num">${rp(engine.nsdTot.td)}</td><td class="num">${rp(engine.nsdTot.tk)}</td>
@@ -831,10 +700,10 @@
           </div>`;
     } else if (room.id === "laporan") {
       actions.innerHTML = `
-        <div class="sub-tabs">
+        <div class="sub-tabs" role="group" aria-label="Laporan keuangan">
           <button type="button" class="sub-tab ${state.reportTab === "LR" ? "active" : ""}" data-rt="LR">Laba Rugi</button>
           <button type="button" class="sub-tab ${state.reportTab === "EKUITAS" ? "active" : ""}" data-rt="EKUITAS">Perubahan Ekuitas</button>
-          <button type="button" class="sub-tab ${state.reportTab === "NERACA" ? "active" : ""}" data-rt="NERACA">Posisi Keuangan</button>
+          <button type="button" class="sub-tab ${state.reportTab === "NERACA" ? "active" : ""}" data-rt="NERACA">Neraca</button>
         </div>`;
 
       if (state.reportTab === "LR") {
@@ -842,44 +711,49 @@
         body.innerHTML = `
           <div class="stmt-split">
             <div class="stmt-box">
-              <h4>Pendapatan</h4>
-              ${engine.revItems.map((x) => `<div class="stmt-row"><span>${esc(x.name)}</span><strong class="mono">${rp(x.val)}</strong></div>`).join("")}
-              <div class="stmt-row total"><span>Total Pendapatan</span><span class="mono">${rp(engine.totalRev)}</span></div>
-              <div style="margin-top:1.25rem;font-size:0.8rem;color:var(--muted);">Margin Laba Bersih: <strong class="mono" style="color:var(--emerald);">${margin}%</strong></div>
+              <table class="statement"><caption>Pendapatan</caption><tbody>
+              ${engine.revItems.map((x) => `<tr class="stmt-row"><th scope="row">${esc(x.name)}</th><td class="mono">${rp(x.val)}</td></tr>`).join("")}
+              <tr class="stmt-row total"><th scope="row">Total Pendapatan</th><td class="mono">${rp(engine.totalRev)}</td></tr>
+              </tbody></table>
+              <div class="secondary">Margin Laba Bersih: <strong class="mono">${margin}%</strong></div>
               <div class="bar-meter"><i style="width:${Math.max(0, Math.min(100, margin))}%"></i></div>
             </div>
             <div class="stmt-box">
-              <h4>Beban Operasional</h4>
-              ${engine.expItems.map((x) => `<div class="stmt-row"><span>${esc(x.name)}</span><strong class="mono">${rp(x.val)}</strong></div>`).join("")}
-              <div class="stmt-row total"><span>Total Beban</span><span class="mono">${rp(engine.totalExp)}</span></div>
-              <div class="stmt-row total" style="color:#065F46;border-top-color:#10B981;"><span>${engine.netIncome >= 0 ? "Laba Bersih" : "Rugi Bersih"}</span><span class="mono">${rp(engine.netIncome)}</span></div>
+              <table class="statement"><caption>Beban Operasional</caption><tbody>
+              ${engine.expItems.map((x) => `<tr class="stmt-row"><th scope="row">${esc(x.name)}</th><td class="mono">${rp(x.val)}</td></tr>`).join("")}
+              <tr class="stmt-row total"><th scope="row">Total Beban</th><td class="mono">${rp(engine.totalExp)}</td></tr>
+              <tr class="stmt-row total"><th scope="row">${engine.netIncome >= 0 ? "Laba Bersih" : "Rugi Bersih"}</th><td class="mono">${rp(engine.netIncome)}</td></tr>
+              </tbody></table>
             </div>
           </div>`;
       } else if (state.reportTab === "EKUITAS") {
         body.innerHTML = `
-          <div class="stmt-box" style="max-width:560px;">
-            <h4>Laporan Perubahan Ekuitas (${esc(state.base.meta.period)})</h4>
-            <div class="stmt-row"><span>Modal Awal (1 Desember 2026)</span><strong class="mono">${rp(engine.modalAwal)}</strong></div>
-            <div class="stmt-row"><span>${engine.netIncome >= 0 ? "Ditambah: Laba Bersih" : "Dikurangi: Rugi Bersih"}</span><strong class="mono">${rp(engine.netIncome)}</strong></div>
-            <div class="stmt-row"><span>Dikurangi: Prive Pemilik</span><strong class="mono">(${rp(engine.prive)})</strong></div>
-            <div class="stmt-row total"><span>Modal Akhir (31 Desember 2026)</span><span class="mono">${rp(engine.modalAkhir)}</span></div>
+          <div class="stmt-box">
+            <table class="statement" aria-label="Perubahan ekuitas"><tbody>
+              <tr class="stmt-row"><th scope="row">Modal awal</th><td class="mono">${rp(engine.modalAwal)}</td></tr>
+              <tr class="stmt-row"><th scope="row">${engine.netIncome >= 0 ? "Ditambah: Laba Bersih" : "Dikurangi: Rugi Bersih"}</th><td class="mono">${rp(engine.netIncome)}</td></tr>
+              <tr class="stmt-row"><th scope="row">Dikurangi: Prive Pemilik</th><td class="mono">(${rp(engine.prive)})</td></tr>
+              <tr class="stmt-row total"><th scope="row">Modal akhir</th><td class="mono">${rp(engine.modalAkhir)}</td></tr>
+            </tbody></table>
           </div>`;
       } else {
         body.innerHTML = `
           <div class="stmt-split">
             <div class="stmt-box">
-              <h4>Aset (Aktiva)</h4>
-              ${engine.assetGrossItems.map((x) => `<div class="stmt-row"><span>${esc(x.name)}</span><strong class="mono">${rp(x.val)}</strong></div>`).join("")}
-              ${engine.contraAssetItems.map((x) => `<div class="stmt-row"><span>${esc(x.name)}</span><strong class="mono" style="color:var(--coral-dark);">(${rp(x.val)})</strong></div>`).join("")}
-              <div class="stmt-row total"><span>Total Aset Neto</span><span class="mono">${rp(engine.totalAssetsNet)}</span></div>
+              <table class="statement"><caption>Aset (Aktiva)</caption><tbody>
+              ${engine.assetGrossItems.map((x) => `<tr class="stmt-row"><th scope="row">${esc(x.name)}</th><td class="mono">${rp(x.val)}</td></tr>`).join("")}
+              ${engine.contraAssetItems.map((x) => `<tr class="stmt-row"><th scope="row">${esc(x.name)}</th><td class="mono">(${rp(x.val)})</td></tr>`).join("")}
+              <tr class="stmt-row total"><th scope="row">Total Aset Neto</th><td class="mono">${rp(engine.totalAssetsNet)}</td></tr>
+              </tbody></table>
             </div>
             <div class="stmt-box">
-              <h4>Liabilitas &amp; Ekuitas (Pasiva)</h4>
-              ${engine.liabItems.map((x) => `<div class="stmt-row"><span>${esc(x.name)}</span><strong class="mono">${rp(x.val)}</strong></div>`).join("")}
-              <div class="stmt-row"><strong>Total Liabilitas</strong><strong class="mono">${rp(engine.totalLiab)}</strong></div>
-              <div class="stmt-row" style="margin-top:0.5rem;"><span>Modal Akhir Pemilik</span><strong class="mono">${rp(engine.modalAkhir)}</strong></div>
-              <div class="stmt-row total"><span>Total Liabilitas &amp; Ekuitas</span><span class="mono">${rp(engine.totalLiabEquity)}</span></div>
-              <div style="margin-top:0.85rem;">
+              <table class="statement"><caption>Liabilitas &amp; Ekuitas (Pasiva)</caption><tbody>
+              ${engine.liabItems.map((x) => `<tr class="stmt-row"><th scope="row">${esc(x.name)}</th><td class="mono">${rp(x.val)}</td></tr>`).join("")}
+              <tr class="stmt-row"><th scope="row">Total Liabilitas</th><td class="mono">${rp(engine.totalLiab)}</td></tr>
+              <tr class="stmt-row"><th scope="row">Modal Akhir Pemilik</th><td class="mono">${rp(engine.modalAkhir)}</td></tr>
+              <tr class="stmt-row total"><th scope="row">Total Liabilitas &amp; Ekuitas</th><td class="mono">${rp(engine.totalLiabEquity)}</td></tr>
+              </tbody></table>
+              <div>
                 <span class="status-inline ${engine.totalAssetsNet === engine.totalLiabEquity ? "status-ok" : "status-warn"}">
                   Aktiva = Pasiva (${engine.totalAssetsNet === engine.totalLiabEquity ? "Selisih Rp0" : rp(engine.totalAssetsNet - engine.totalLiabEquity)})
                 </span>
@@ -887,6 +761,9 @@
             </div>
           </div>`;
       }
+      const report = $(".sub-tab.active", actions).textContent;
+      const meta = state.base.meta;
+      body.insertAdjacentHTML("afterbegin", `<div class="report-heading"><strong>${esc(meta.brandTop)} ${esc(meta.brandBottom)}</strong><h4>${esc(report)}</h4>${esc(meta.period)}</div>`);
     } else if (room.id === "jp" || room.id === "nssp") {
       const jpRows = engine.closingEntries.map((jp) => jp.lines.map((l, li) => `
         <tr>
@@ -900,14 +777,14 @@
       const nominalPreview = state.base.coa
         .filter((a) => a.group === "Pendapatan" || a.group === "Beban" || isPriveAcc(a))
         .map((a) => `<tr class="${state.isClosed ? "row-closed" : ""}">
-          <td class="mono">${a.code}</td><td>${esc(a.name)}</td><td>${esc(a.group)}</td>
+          <td class="mono">${esc(a.code)}</td><td>${esc(a.name)}</td><td>${esc(a.group)}</td>
           <td class="num">${state.isClosed ? "Rp0" : rp(engine.nsd[a.code])}</td>
           <td>${state.isClosed ? '<span class="status-inline status-ok">Ditutup</span>' : '<span class="status-inline status-warn">Aktif</span>'}</td>
         </tr>`).join("");
 
       const nsspBody = engine.nsspRows.map((r) => `
         <tr>
-          <td class="mono">${r.code}</td><td>${esc(r.name)}</td><td>${esc(r.group)}</td>
+          <td class="mono">${esc(r.code)}</td><td>${esc(r.name)}</td><td>${esc(r.group)}</td>
           <td class="num">${r.d ? rp(r.d) : "-"}</td><td class="num">${r.k ? rp(r.k) : "-"}</td>
         </tr>`).join("");
 
@@ -915,11 +792,11 @@
         ? trialNssp(nsspBody)
         : `
         <div class="closing-banner ${state.isClosed ? "closed" : ""}">
-          <strong>${state.isClosed ? "Buku sudah ditutup" : "Simulasi tutup buku"}</strong>
-          <button type="button" class="pill-btn ${state.isClosed ? "pill-outline-dark" : "pill-coral"}" id="btnToggleCloseBook">${state.isClosed ? "Buka kembali" : "Tutup buku"}</button>
+          <strong>${state.isClosed ? "Simulasi selesai · Akun nominal ditutup" : "Simulasi tutup buku"}</strong>
+          <button type="button" class="btn ${state.isClosed ? "" : "primary"}" id="btnToggleCloseBook">${state.isClosed ? "Buka kembali" : "Tutup buku"}</button>
         </div>
         <h4 class="sub-heading">Status akun nominal</h4>
-        <div class="table-scroll">
+        <div class="table-scroll" tabindex="0">
           <table class="acc-table">
             <thead><tr><th>Kode</th><th>Nama Akun</th><th>Kelompok</th><th class="num">Saldo</th><th>Status</th></tr></thead>
             <tbody>${nominalPreview}</tbody>
@@ -927,7 +804,7 @@
         </div>
 
         <h4 class="sub-heading">Jurnal penutup</h4>
-        <div class="table-scroll">
+        <div class="table-scroll" tabindex="0">
           <table class="acc-table">
             <thead><tr><th>ID</th><th>Keterangan</th><th>Akun</th><th class="num">Debit</th><th class="num">Kredit</th></tr></thead>
             <tbody>${jpRows}</tbody>
@@ -936,6 +813,9 @@
 
         `;
     }
+    $$(".acct-pill, .sub-tab").forEach((button) => button.setAttribute("aria-pressed", button.classList.contains("active")));
+    const ledger = $(".acct-pill.active");
+    if (ledger) ledger.parentNode.scrollLeft = ledger.offsetLeft - 8;
     refreshIcons();
   };
 
@@ -963,12 +843,12 @@
       if (acc.group === "Ekuitas" || acc.group === "Pendapatan" || acc.group === "Beban") dE -= net;
     });
 
-    $("#drawerEyebrow").textContent = `${tx.id} · ${tx.category.toUpperCase()}`;
+    $("#drawerEyebrow").textContent = `${tx.id} · ${tx.category}`;
     $("#drawerContent").innerHTML = `
-      <h3 style="margin:0 0 0.4rem;font-size:1.2rem;color:var(--indigo);line-height:1.35;">${esc(tx.desc)}</h3>
-      <p style="margin:0 0 1rem;font-size:0.84rem;color:var(--muted);" class="mono">Tanggal: ${esc(tx.date)}</p>
-      <div class="table-scroll">
-        <table class="acc-table" style="min-width:100%;">
+      <h3>${esc(tx.desc)}</h3>
+      <p>Tanggal: ${esc(tx.date)}</p>
+      <div class="table-scroll" tabindex="0">
+        <table class="acc-table">
           <thead><tr><th>Kode</th><th>Akun</th><th class="num">Debit</th><th class="num">Kredit</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
@@ -976,19 +856,17 @@
       <div class="drawer-impact-box">
         <strong>Dampak Persamaan Akuntansi (Aset = Liabilitas + Ekuitas)</strong>
         <div class="drawer-impact-grid">
-          <div class="drawer-impact-chip">Aset<strong>${dA >= 0 ? "+" : ""}${rpShort(dA)}</strong></div>
-          <div class="drawer-impact-chip">Liabilitas<strong>${dL >= 0 ? "+" : ""}${rpShort(dL)}</strong></div>
-          <div class="drawer-impact-chip">Ekuitas<strong>${dE >= 0 ? "+" : ""}${rpShort(dE)}</strong></div>
+          <div class="drawer-impact-chip">Aset<strong>${dA >= 0 ? "+" : ""}${rp(dA)}</strong></div>
+          <div class="drawer-impact-chip">Liabilitas<strong>${dL >= 0 ? "+" : ""}${rp(dL)}</strong></div>
+          <div class="drawer-impact-chip">Ekuitas<strong>${dE >= 0 ? "+" : ""}${rp(dE)}</strong></div>
         </div>
       </div>`;
-    $("#detailDrawer").classList.add("open");
-    $("#detailDrawer").setAttribute("aria-hidden", "false");
+    $("#detailDrawer").showModal();
+    $("#drawerClose").focus();
+    $("#drawerContent").scrollTop = 0;
   };
 
-  const closeDrawer = () => {
-    $("#detailDrawer").classList.remove("open");
-    $("#detailDrawer").setAttribute("aria-hidden", "true");
-  };
+  const closeDrawer = () => $("#detailDrawer").close();
 
   // ---------- CSV / Excel Import & Template Download ----------
   const exportTemplateCsv = () => {
@@ -1024,23 +902,19 @@
     refreshIcons();
   };
 
-  const bindScrollEvents = () => {
-    window.addEventListener("scroll", () => {
-      $("#siteHeader").classList.toggle("scrolled", window.scrollY > 40);
-      if (!wtTicking) {
-        requestAnimationFrame(updateWalkthroughScroll);
-        wtTicking = true;
-      }
-    }, { passive: true });
+  const setMenu = (open) => {
+    $("#mobileNav").hidden = !open;
+    $("#btnToggleMenu").setAttribute("aria-expanded", open);
   };
 
   // ---------- Wire All Events ----------
   const bindEvents = () => {
-    $("#btnToggleMenu").addEventListener("click", () => {
-      const m = $("#mobileNav");
-      m.hidden = !m.hidden;
+    $("#btnToggleMenu").addEventListener("click", () => setMenu($("#mobileNav").hidden));
+    $$("#mobileNav a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
+    document.addEventListener("focusin", (e) => {
+      if (!e.target.closest("#siteHeader")) setMenu(false);
     });
-    $$("#mobileNav a").forEach((a) => a.addEventListener("click", () => { $("#mobileNav").hidden = true; }));
+    window.matchMedia("(max-width: 900px)").addEventListener("change", () => setMenu(false));
 
     $("#modeTxBtn").addEventListener("click", () => {
       state.catalogMode = "tx";
@@ -1059,20 +933,30 @@
       if (!btn) return;
       state.catalogFilter = btn.dataset.filter;
       renderCatalog();
+      $("#filterPills .active").focus({ preventScroll: true });
     });
     $("#catalogGrid").addEventListener("click", (e) => {
       const txBtn = e.target.closest("[data-open-tx]");
-      if (txBtn) return openTxDrawer(txBtn.dataset.openTx);
+      if (txBtn) {
+        txBtn.focus({ preventScroll: true });
+        return openTxDrawer(txBtn.dataset.openTx);
+      }
       const coaBtn = e.target.closest("[data-open-coa]");
       if (coaBtn) {
         state.ledgerCode = coaBtn.dataset.openCoa;
         state.activeRoom = "buku-besar";
         renderFloorplan();
-        $("#blueprint").scrollIntoView({ behavior: "smooth" });
+        $("#blueprint").focus({ preventScroll: true });
+        $("#blueprint").scrollIntoView();
       }
     });
 
-    $("#btnToJurnal").addEventListener("click", () => { state.activeRoom = "jurnal"; renderFloorplan(); });
+    for (const [id, room] of [["btnStart", "transaksi"], ["btnReports", "laporan"], ["btnToJurnal", "jurnal"]]) {
+      $("#" + id).addEventListener("click", () => {
+        state.activeRoom = room;
+        renderFloorplan();
+      });
+    }
 
     $("#simChips").addEventListener("click", (e) => {
       const chip = e.target.closest("[data-sim-key]");
@@ -1096,6 +980,19 @@
       toast("Simulasi dikembalikan ke angka awal.");
     });
 
+    window.addEventListener("resize", () => {
+      const active = $("#cycleTabs .active");
+      if (active) $("#cycleTabs").scrollLeft = active.offsetLeft - 6;
+    });
+    $("#cycleTabs").addEventListener("keydown", (event) => {
+      const tabs = $$("#cycleTabs button");
+      const index = tabs.indexOf(event.target);
+      const next = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      tabs[next].click();
+      tabs[next].focus({ preventScroll: true });
+    });
     $("#cycleTabs").addEventListener("click", (e) => {
       const b = e.target.closest("[data-room-id]");
       if (!b) return;
@@ -1104,13 +1001,14 @@
     });
     $("#inspectorCard").addEventListener("click", (e) => {
       const rt = e.target.closest("[data-rt]");
-      if (rt) { state.reportTab = rt.dataset.rt; return renderInspector(); }
+      if (rt) { state.reportTab = rt.dataset.rt; renderInspector(); return $(".sub-tab.active").focus({ preventScroll: true }); }
       const lc = e.target.closest("[data-ledger-code]");
-      if (lc) { state.ledgerCode = lc.dataset.ledgerCode; return renderInspector(); }
+      if (lc) { state.ledgerCode = lc.dataset.ledgerCode; renderInspector(); return $(".acct-pill.active").focus({ preventScroll: true }); }
       if (e.target.closest("#btnToggleCloseBook")) {
         state.isClosed = !state.isClosed;
         renderInspector();
-        toast(state.isClosed ? "Tutup buku selesai: akun nominal menjadi Rp0." : "Buku dibuka kembali.");
+        $("#btnToggleCloseBook").focus({ preventScroll: true });
+        toast(state.isClosed ? "Simulasi selesai. Saldo akun nominal menjadi Rp0." : "Buku dibuka kembali.");
       }
     });
 
@@ -1128,8 +1026,13 @@
       syncFromSupabase();
     });
 
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
-    window.addEventListener("resize", updateWalkthroughScroll);
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (!$("#mobileNav").hidden) {
+        setMenu(false);
+        $("#btnToggleMenu").focus();
+      } else closeDrawer();
+    });
   };
 
   // ---------- Supabase Live Sync ----------
@@ -1237,19 +1140,13 @@
 
       refreshAll();
     } catch (err) {
-      console.warn("Supabase sync dilewati, memakai data lokal:", err.message || err);
+      console.warn("Sinkronisasi gagal. Data lokal tetap digunakan.");
     }
   };
 
   // ---------- Boot ----------
   const init = () => {
-    renderWalkthroughScenes();
-    fitScenes();
-    window.addEventListener("resize", fitScenes);
-    recompute();
     refreshAll();
-    updateWalkthroughScroll();
-    bindScrollEvents();
     bindEvents();
     syncFromSupabase();
   };
