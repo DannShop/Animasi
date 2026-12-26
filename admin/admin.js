@@ -5,6 +5,8 @@
   var currentUser = null;
   var cache = { accounts: [], journals: [], logs: [] };
   var staged = null;
+  var editAcc = null;
+  var editTx = null;
   var PUBLIC_CACHE_KEY = 'ds_studio_custom_data_v1';
 
   var $ = function (id) { return document.getElementById(id); };
@@ -126,6 +128,7 @@
       renderAccounts();
       renderJournals();
       renderLogs();
+      renderHealth();
     } catch (err) {
       toast('Gagal memuat data: ' + (err.message || err));
     }
@@ -176,6 +179,12 @@
         return '<option value="' + g + '"' + (g === grp ? ' selected' : '') + '>' + g + '</option>';
       }).join('');
 
+      if (code !== editAcc) {
+        return '<tr><td data-label="Kode" class="mono">' + esc(code) + '</td><td data-label="Nama">' + esc(name) +
+          '</td><td data-label="Kelompok">' + esc(grp) + '</td><td data-label="Saldo normal">' + (norm === 'K' ? 'Kredit' : 'Debit') +
+          '</td><td><button type="button" class="btn btn-secondary btn-sm" data-edit-acc="' + esc(code) + '">Edit</button></td></tr>';
+      }
+
       return '<tr data-acc-code="' + esc(code) + '">' +
         '<td><input type="text" class="search-input mono" data-field="code" value="' + esc(code) + '" style="width:92px;font-weight:600;"></td>' +
         '<td><input type="text" class="search-input" data-field="name" value="' + esc(name) + '" style="width:100%;min-width:160px;"></td>' +
@@ -184,7 +193,7 @@
           '<option value="D"' + (norm === 'D' ? ' selected' : '') + '>D (Debit)</option>' +
           '<option value="K"' + (norm === 'K' ? ' selected' : '') + '>K (Kredit)</option>' +
         '</select></td>' +
-        '<td><button type="button" class="btn btn-primary" data-save-acc="' + esc(code) + '" style="padding:0.35rem 0.7rem;font-size:0.78rem;">Simpan</button></td>' +
+        '<td><button type="button" class="btn btn-primary" data-save-acc="' + esc(code) + '" style="padding:0.35rem 0.7rem;font-size:0.78rem;">Simpan</button> <button type="button" class="btn btn-secondary btn-sm" data-edit-acc="">Batal</button></td>' +
         '</tr>';
     }).join('');
   }
@@ -225,6 +234,7 @@
       if (error) return toast('Gagal simpan akun: ' + error.message);
     }
 
+    editAcc = null;
     clearPublicCache();
     toast('Akun ' + (newCode !== oldCode ? (oldCode + ' → ' + newCode) : newCode) + ' tersimpan & sinkron!');
     loadAllData();
@@ -246,77 +256,112 @@
     return opts.join('');
   }
 
-  function renderJournals() {
-    var q = ($('journalsSearch').value || '').trim().toLowerCase();
-    var rows = cache.journals.filter(function (r) {
-      if (!q) return true;
-      return String(r.account_code || r.code || '').toLowerCase().includes(q) ||
-             String(r.description || '').toLowerCase().includes(q) ||
-             String(r.id || '').toLowerCase().includes(q);
+  function groupTx() {
+    var map = new Map();
+    cache.journals.slice().sort(function (a, b) {
+      return String(a.date).localeCompare(String(b.date)) || a.row_id - b.row_id;
+    }).forEach(function (r) {
+      var key = [r.type, r.date, r.description].join('|');
+      if (!map.has(key)) map.set(key, { key: String(r.row_id), type: r.type, date: r.date, desc: r.description || '-', lines: [], d: 0, k: 0 });
+      var g = map.get(key);
+      g.lines.push(r);
+      g.d += Number(r.debit) || 0;
+      g.k += Number(r.credit) || 0;
     });
-    var dSum = 0, cSum = 0;
-    var tbody = $('journalsTableBody');
-    if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="7" class="empty-cell">Belum ada baris jurnal.</td></tr>';
-    } else {
-      tbody.innerHTML = rows.map(function (r, idx) {
-        var pkField = r.row_id != null ? 'row_id' : 'id';
-        var pkVal = r[pkField] != null ? r[pkField] : '';
-        var d = Number(r.debit) || 0;
-        var c = Number(r.credit) || 0;
-        dSum += d;
-        cSum += c;
-
-        return '<tr data-jrn-pk-field="' + esc(pkField) + '" data-jrn-pk="' + esc(pkVal) + '" data-jrn-idx="' + idx + '">' +
-          '<td><input type="text" class="search-input mono" data-field="date" value="' + esc(r.date || '') + '" style="width:110px;"></td>' +
-          '<td><input type="text" class="search-input mono" data-field="ref" value="' + esc(r.id || '') + '" style="width:76px;"></td>' +
-          '<td><select class="search-input mono" data-field="account_code" style="min-width:170px;">' + buildAccountOptions(r.account_code || r.code) + '</select></td>' +
-          '<td><input type="text" class="search-input" data-field="description" value="' + esc(r.description || '') + '" style="width:100%;min-width:160px;"></td>' +
-          '<td class="num"><input type="number" class="search-input mono" data-field="debit" value="' + d + '" style="width:110px;text-align:right;"></td>' +
-          '<td class="num"><input type="number" class="search-input mono" data-field="credit" value="' + c + '" style="width:110px;text-align:right;"></td>' +
-          '<td><button type="button" class="btn btn-primary" data-save-jrn="1" style="padding:0.35rem 0.7rem;font-size:0.78rem;">Simpan</button></td>' +
-          '</tr>';
-      }).join('');
-    }
-    $('journalFooterDebit').textContent = formatRp(dSum);
-    $('journalFooterCredit').textContent = formatRp(cSum);
+    return Array.from(map.values());
   }
 
-  async function saveJournalRow(tr) {
-    if (!sb) return;
-    var pkField = tr.getAttribute('data-jrn-pk-field');
-    var pkVal = tr.getAttribute('data-jrn-pk');
-    if (!pkVal) return toast('Baris ini tidak punya ID unik untuk di-update.');
+  function accName(code) {
+    var a = cache.accounts.find(function (x) { return String(x.code) === String(code); });
+    return a ? a.name : 'Akun ' + code;
+  }
 
-    var updateData = {
-      date: tr.querySelector('[data-field="date"]').value.trim(),
-      account_code: tr.querySelector('[data-field="account_code"]').value.trim(),
-      description: tr.querySelector('[data-field="description"]').value.trim(),
-      debit: Number(tr.querySelector('[data-field="debit"]').value) || 0,
-      credit: Number(tr.querySelector('[data-field="credit"]').value) || 0
-    };
-    var refVal = tr.querySelector('[data-field="ref"]').value.trim();
-    if (refVal) updateData.id = refVal;
+  function renderJournals() {
+    var q = ($('journalsSearch').value || '').trim().toLowerCase();
+    var list = groupTx().filter(function (g) {
+      return !q || (g.desc + ' ' + g.date + ' ' + g.type + ' ' + g.lines.map(function (l) { return l.account_code + ' ' + accName(l.account_code); }).join(' ')).toLowerCase().includes(q);
+    });
+    $('journalList').innerHTML = list.length ? list.map(function (g) {
+      var edit = g.key === editTx;
+      var bad = g.d !== g.k;
+      var head = '<header><span class="tag' + (g.type === 'AJP' ? ' ajp' : '') + '">' + (g.type === 'AJP' ? 'AJP' : 'JU') + '</span>' +
+        (edit ? '<input type="date" class="search-input" data-f="date" value="' + esc(g.date) + '">'
+              : '<span class="mono muted-xs">' + esc(g.date) + '</span>') +
+        (bad ? '<span class="status-pill is-err">Tidak seimbang</span>' : '') + '</header>' +
+        (edit ? '<input type="text" class="search-input wide" data-f="description" aria-label="Keterangan" value="' + esc(g.desc) + '">'
+              : '<p>' + esc(g.desc) + '</p>');
+      var lines = g.lines.map(function (l) {
+        if (!edit) {
+          return '<li><span' + (l.credit > 0 ? ' class="cr"' : '') + '>' + esc(accName(l.account_code)) + ' <small class="mono">' + esc(l.account_code) + '</small></span>' +
+            '<b class="mono">' + (l.debit ? formatRp(l.debit) : '') + '</b><b class="mono">' + (l.credit ? formatRp(l.credit) : '') + '</b></li>';
+        }
+        return '<li data-row="' + esc(l.row_id) + '"><select class="search-input" data-f="account_code" aria-label="Akun">' + buildAccountOptions(l.account_code) + '</select>' +
+          '<label>Debit<input type="number" min="0" class="search-input mono" data-f="debit" value="' + (Number(l.debit) || 0) + '"></label>' +
+          '<label>Kredit<input type="number" min="0" class="search-input mono" data-f="credit" value="' + (Number(l.credit) || 0) + '"></label></li>';
+      }).join('');
+      var foot = edit
+        ? '<span class="status-pill mono is-ok" data-bal>Seimbang</span><span><button type="button" class="btn btn-secondary btn-sm" data-tx="">Batal</button> <button type="button" class="btn btn-primary btn-sm" data-save-tx>Simpan</button></span>'
+        : '<span class="mono muted-xs">Total ' + formatRp(g.d) + '</span><button type="button" class="btn btn-secondary btn-sm" data-tx="' + g.key + '">Edit</button>';
+      return '<article class="tx' + (edit ? ' is-edit' : '') + '">' + head + '<ul>' + lines + '</ul><footer>' + foot + '</footer></article>';
+    }).join('') : '<p class="empty-cell">Belum ada transaksi.</p>';
+    var card = document.querySelector('.tx.is-edit');
+    if (card) checkCard(card);
+  }
 
-    var old = cache.journals.find(function (r) { return String(r[pkField]) === pkVal; });
-    var { error } = await sb.from('journal_lines').update(updateData).eq(pkField, pkVal);
-    if (error) return toast('Gagal simpan jurnal: ' + error.message);
+  function cardLines(card) {
+    var date = card.querySelector('[data-f="date"]').value;
+    var desc = card.querySelector('[data-f="description"]').value.trim();
+    return Array.from(card.querySelectorAll('li[data-row]')).map(function (li) {
+      var v = function (f) { return li.querySelector('[data-f="' + f + '"]').value; };
+      return { row_id: Number(li.dataset.row), date: date, description: desc, account_code: v('account_code'), debit: Number(v('debit')) || 0, credit: Number(v('credit')) || 0 };
+    });
+  }
 
-    if (old && (old.date !== updateData.date || (old.description || '') !== updateData.description)) {
-      var siblings = cache.journals.filter(function (r) {
-        return String(r[pkField]) !== pkVal && r.date === old.date && r.description === old.description && r.type === old.type;
-      }).map(function (r) { return r[pkField]; });
-      if (siblings.length) {
-        var sib = await sb.from('journal_lines')
-          .update({ date: updateData.date, description: updateData.description })
-          .in(pkField, siblings);
-        if (sib.error) return toast('Gagal menyamakan baris pasangan: ' + sib.error.message);
-      }
-    }
+  function checkCard(card) {
+    var lines = cardLines(card), d = 0, k = 0;
+    lines.forEach(function (l) { d += l.debit; k += l.credit; });
+    var ok = d === k && d > 0 && !!lines[0].date && !!lines[0].description &&
+      lines.every(function (l) { return l.debit >= 0 && l.credit >= 0; });
+    var pill = card.querySelector('[data-bal]');
+    pill.textContent = d === k ? 'Seimbang ' + formatRp(d) : 'Selisih ' + formatRp(Math.abs(d - k));
+    pill.className = 'status-pill mono ' + (ok ? 'is-ok' : 'is-err');
+    card.querySelector('[data-save-tx]').disabled = !ok;
+  }
 
+  async function saveTx(card) {
+    var btn = card.querySelector('[data-save-tx]');
+    btn.disabled = true;
+    var res = await sb.rpc('save_journal_transaction', { p_lines: cardLines(card) });
+    if (res.error) { btn.disabled = false; return toast('Gagal simpan: ' + res.error.message); }
+    editTx = null;
     clearPublicCache();
-    toast('Baris jurnal tersimpan & cache publik diperbarui.');
+    toast('Transaksi tersimpan.');
     loadAllData();
+  }
+
+  function renderHealth() {
+    var all = groupTx();
+    var bad = all.filter(function (g) { return g.d !== g.k; });
+    var ajp = all.filter(function (g) { return g.type === 'AJP'; }).length;
+    var last = cache.logs[0];
+    var el = $('health');
+    el.className = 'glass-card health ' + (bad.length ? 'is-err' : (all.length ? 'is-ok' : ''));
+    el.innerHTML = '<div><h2>' + (!all.length ? 'Belum ada jurnal' : bad.length ? bad.length + ' transaksi tidak seimbang' : 'Data jurnal seimbang') + '</h2>' +
+      '<p class="muted">' + (all.length - ajp) + ' transaksi jurnal umum · ' + ajp + ' penyesuaian · Upload terakhir: ' +
+      (last ? esc(new Date(last.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Jakarta' })) : 'belum ada') + '</p>' +
+      (bad.length ? '<ul>' + bad.map(function (g) { return '<li>' + esc(g.date + ' · ' + g.desc) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
+  }
+
+  function downloadBackup() {
+    var cols = ['id', 'date', 'category', 'description', 'type', 'account_code', 'debit', 'credit'];
+    var csv = [cols.join(',')].concat(cache.journals.map(function (r) {
+      return cols.map(function (c) { return '"' + String(r[c] == null ? '' : r[c]).replace(/"/g, '""') + '"'; }).join(',');
+    })).join('\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'cadangan-jurnal-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
   }
 
   function renderLogs() {
@@ -331,11 +376,11 @@
       }).format(new Date(l.created_at)) : '-';
       var st = l.status || 'success';
       return '<tr>' +
-        '<td class="mono">' + esc(ts) + '</td>' +
-        '<td>' + esc(l.file_name || '-') + '</td>' +
-        '<td class="mono">' + esc(currentUser && l.uploaded_by === currentUser.id ? currentUser.email : (l.uploaded_by || '-')) + '</td>' +
-        '<td class="num mono">' + esc(l.row_count != null ? l.row_count : '-') + '</td>' +
-        '<td><span class="status-pill mono ' + (st === 'success' ? 'is-ok' : 'is-err') + '">' + esc(st) + '</span></td>' +
+        '<td data-label="Waktu" class="mono">' + esc(ts) + '</td>' +
+        '<td data-label="File">' + esc(l.file_name || '-') + '</td>' +
+        '<td data-label="Oleh" class="mono">' + esc(currentUser && l.uploaded_by === currentUser.id ? currentUser.email : (l.uploaded_by || '-')) + '</td>' +
+        '<td data-label="Baris" class="num mono">' + esc(l.row_count != null ? l.row_count : '-') + '</td>' +
+        '<td data-label="Status"><span class="status-pill mono ' + (st === 'success' ? 'is-ok' : 'is-err') + '">' + esc(st) + '</span></td>' +
         '</tr>';
     }).join('');
   }
@@ -522,6 +567,19 @@
           : 'Tidak seimbang (D: ' + formatRp(norm.totalDebit) + ' / K: ' + formatRp(norm.totalCredit) + ')';
         st.className = 'status-pill mono ' + (norm.balanced ? 'is-ok' : 'is-err');
 
+        var keys = {}, ajpKeys = {};
+        norm.lines.forEach(function (l) {
+          var key = l.type + '|' + l.date + '|' + l.description;
+          (l.type === 'AJP' ? ajpKeys : keys)[key] = 1;
+        });
+        var fresh = norm.accounts.filter(function (a) { return !cache.accounts.some(function (c) { return String(c.code) === a.code; }); });
+        $('importSummary').innerHTML = [
+          ['Transaksi jurnal umum', Object.keys(keys).length],
+          ['Penyesuaian (AJP)', Object.keys(ajpKeys).length],
+          ['Akun baru', fresh.length ? fresh.map(function (a) { return a.code; }).join(', ') : 'Tidak ada'],
+          ['Baris: sekarang → baru', cache.journals.length + ' → ' + norm.lines.length]
+        ].map(function (x) { return '<div><span>' + x[0] + '</span><strong>' + esc(x[1]) + '</strong></div>'; }).join('');
+
         $('previewTableBody').innerHTML = norm.lines.slice(0, 1000).map(function (r) {
           return '<tr>' +
             '<td class="mono">' + esc(r.date || '-') + '</td>' +
@@ -548,6 +606,7 @@
 
   async function syncToSupabase() {
     if (!sb || !staged || !staged.balanced) return;
+    if (!window.confirm('Semua jurnal (' + cache.journals.length + ' baris) akan diganti dengan ' + staged.lines.length + ' baris dari ' + staged.fileName + '. Lanjutkan?')) return;
     var btn = $('syncRpcBtn');
     btn.disabled = true;
     setMsg('', false);
@@ -595,16 +654,23 @@
     $('journalsSearch').addEventListener('input', renderJournals);
 
     $('accountsTableBody').addEventListener('click', function (e) {
+      var edit = e.target.closest('[data-edit-acc]');
+      if (edit) { editAcc = edit.getAttribute('data-edit-acc') || null; return renderAccounts(); }
       var btn = e.target.closest('[data-save-acc]');
-      if (!btn) return;
-      saveAccountRow(btn.getAttribute('data-save-acc'), btn.closest('tr'));
+      if (btn) saveAccountRow(btn.getAttribute('data-save-acc'), btn.closest('tr'));
     });
 
-    $('journalsTableBody').addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-save-jrn]');
-      if (!btn) return;
-      saveJournalRow(btn.closest('tr'));
+    var list = $('journalList');
+    list.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-tx]');
+      if (t) { editTx = t.getAttribute('data-tx') || null; return renderJournals(); }
+      if (e.target.closest('[data-save-tx]')) saveTx(e.target.closest('.tx'));
     });
+    list.addEventListener('input', function (e) {
+      var card = e.target.closest('.tx.is-edit');
+      if (card) checkCard(card);
+    });
+    $('backupBtn').addEventListener('click', downloadBackup);
 
     document.querySelectorAll('.nav-tab').forEach(function (tab) {
       tab.addEventListener('click', function () {

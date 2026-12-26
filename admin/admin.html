@@ -8,7 +8,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/admin/admin.css">
 
   <script>
@@ -97,7 +97,7 @@
 
         <nav class="nav-tabs" aria-label="Menu Admin">
           <button type="button" class="nav-tab is-active" data-tab="overview">
-            <i data-lucide="upload-cloud"></i><span>Ringkasan &amp; Import</span>
+            <i data-lucide="upload-cloud"></i><span>Ringkasan</span>
           </button>
           <button type="button" class="nav-tab" data-tab="accounts">
             <i data-lucide="book-open"></i><span>Akun</span>
@@ -106,7 +106,7 @@
             <i data-lucide="list"></i><span>Jurnal</span>
           </button>
           <button type="button" class="nav-tab" data-tab="logs">
-            <i data-lucide="history"></i><span>Riwayat Upload</span>
+            <i data-lucide="history"></i><span>Riwayat</span>
           </button>
         </nav>
 
@@ -152,6 +152,7 @@
 
       <!-- Tab: Overview & Atomic Import -->
       <section class="tab-panel" id="tab-overview">
+        <div class="glass-card health" id="health"></div>
         <div class="glass-card panel-pad">
           <div class="panel-head">
             <div>
@@ -176,6 +177,7 @@
                 <span class="status-pill mono" id="previewStatus">-</span>
               </div>
               <div class="preview-actions">
+                <button type="button" class="btn btn-secondary" id="backupBtn">Unduh cadangan</button>
                 <button type="button" class="btn btn-secondary" id="clearPreviewBtn">Batal</button>
                 <button type="button" class="btn btn-primary" id="syncRpcBtn">
                   <i data-lucide="database"></i>
@@ -183,6 +185,8 @@
                 </button>
               </div>
             </div>
+
+            <div class="summary" id="importSummary"></div>
 
             <div class="table-scroll">
               <table class="data-table">
@@ -209,7 +213,7 @@
           <div class="panel-head">
             <div>
               <h2>Daftar Akun (<code>accounts</code>)</h2>
-              <p class="muted">Edit langsung nama, kelompok, atau saldo normal. Otomatis sinkron ke Supabase &amp; halaman publik.</p>
+              <p class="muted">Klik Edit untuk mengubah kode, nama, kelompok, atau saldo normal. Otomatis sinkron ke Supabase &amp; halaman publik.</p>
             </div>
             <input type="search" class="search-input" id="accountsSearch" placeholder="Cari kode atau nama akun...">
           </div>
@@ -235,35 +239,12 @@
         <div class="glass-card panel-pad">
           <div class="panel-head">
             <div>
-              <h2>Baris Jurnal (<code>journal_lines</code>)</h2>
-              <p class="muted">Catatan transaksi double-entry aktif. Edit langsung lalu klik Simpan.</p>
+              <h2>Jurnal</h2>
+              <p class="muted">Satu kartu per transaksi. Simpan aktif kalau debit sama dengan kredit.</p>
             </div>
             <input type="search" class="search-input" id="journalsSearch" placeholder="Cari keterangan atau kode akun...">
           </div>
-          <div class="table-scroll">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Tanggal</th>
-                  <th>Ref</th>
-                  <th>Kode Akun</th>
-                  <th>Keterangan</th>
-                  <th class="num">Debit</th>
-                  <th class="num">Kredit</th>
-                  <th>Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="journalsTableBody"></tbody>
-              <tfoot>
-                <tr>
-                  <td colspan="4" class="mono"><strong>Total Terfilter</strong></td>
-                  <td class="num mono"><strong id="journalFooterDebit">Rp0</strong></td>
-                  <td class="num mono"><strong id="journalFooterCredit">Rp0</strong></td>
-                  <td></td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
+          <div class="tx-list" id="journalList"></div>
         </div>
       </section>
 
