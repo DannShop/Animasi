@@ -351,6 +351,93 @@
     return '';
   }
 
+  // Membaca format buku kerja siklus akuntansi: sheet JURNAL UMUM, AJP, TRANSAKSI
+  function readJournalWorkbook(wb) {
+    var findSheet = function (re) { return wb.SheetNames.find(function (n) { return re.test(n.trim()); }); };
+    var juName = findSheet(/^jurnal umum$/i);
+    if (!juName) return null; // bukan format ini, pakai pembaca tabel biasa
+
+    function table(name, needed) {
+      var rows = window.XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '' });
+      var h = rows.findIndex(function (r) {
+        return needed.every(function (re) { return r.some(function (c) { return re.test(String(c).trim()); }); });
+      });
+      if (h < 0) throw new Error('Judul kolom di sheet "' + name + '" tidak dikenali.');
+      var col = function (re) { return rows[h].findIndex(function (c) { return re.test(String(c).trim()); }); };
+      return { rows: rows.slice(h + 1), col: col, first: h + 2 };
+    }
+
+    // Keterangan transaksi diambil dari sheet TRANSAKSI, dicocokkan per tanggal
+    var descByDate = {};
+    var trxName = findSheet(/^transaksi$/i);
+    if (trxName) {
+      var t = table(trxName, [/^tanggal$/i, /transaksi|keterangan/i]);
+      var tDate = t.col(/^tanggal$/i), tDesc = t.col(/transaksi|keterangan/i);
+      t.rows.forEach(function (r) {
+        if (r[tDate] === '' || !r[tDesc]) return;
+        var d = toIsoDate(r[tDate]);
+        (descByDate[d] = descByDate[d] || []).push(String(r[tDesc]).trim());
+      });
+    }
+
+    // Peta nama akun -> kode: dari database, lalu dari sheet yang punya kolom Kode & Nama Akun
+    var codeByName = {};
+    var key = function (n) { return String(n).replace(/\s+/g, ' ').trim().toLowerCase(); };
+    cache.accounts.forEach(function (a) { codeByName[key(a.name)] = String(a.code); });
+    wb.SheetNames.forEach(function (n) {
+      var rows = window.XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '' });
+      var cc = -1, cn = -1;
+      rows.forEach(function (r) {
+        var i = r.findIndex(function (c) { return /^kode$/i.test(String(c).trim()); });
+        var j = r.findIndex(function (c) { return /^nama akun$/i.test(String(c).trim()); });
+        if (i >= 0 && j >= 0) { cc = i; cn = j; }
+        else if (cc >= 0 && /^\d+$/.test(String(r[cc]).trim()) && r[cn]) codeByName[key(r[cn])] = String(r[cc]).trim();
+      });
+    });
+    var out = [], used = {};
+
+    function readJournal(name, type) {
+      var t = table(name, [/^tanggal$/i, /^deb[ie]t$/i]);
+      var cDate = t.col(/^tanggal$/i), cAcc = t.col(/akun/i), cRef = t.col(/^(ref|kode)/i),
+          cD = t.col(/^deb[ie]t$/i), cK = t.col(/^kredit$/i);
+      var groups = [], cur = null, date = '';
+      t.rows.some(function (r, i) {
+        if (r.some(function (c) { return /^\s*(jumlah|total)\s*$/i.test(String(c)); })) return true;
+        var d = parseNumber(r[cD]), k = parseNumber(r[cK]);
+        if (!d && !k) return false;
+        var accName = String(r[cAcc] || '').trim();
+        var code = String(cRef < 0 ? '' : r[cRef]).trim() || codeByName[key(accName)];
+        if (!code) throw new Error('Sheet ' + name + ' baris ' + (t.first + i) + ': kode Ref akun "' + accName + '" kosong.');
+        codeByName[key(accName)] = code;
+        // transaksi baru: ada tanggal, atau debit muncul lagi setelah kredit
+        var hasDate = r[cDate] !== '';
+        if (hasDate) date = toIsoDate(r[cDate]);
+        if (!cur || hasDate || (d && cur.hasCredit)) { cur = { date: date, lines: [], hasCredit: false }; groups.push(cur); }
+        if (k) cur.hasCredit = true;
+        cur.lines.push({ kode: code, nama_akun: accName, debit: d, kredit: k });
+        return false;
+      });
+
+      groups.forEach(function (g, i) {
+        var id = (type === 'AJP' ? 'AJP-' : 'T-') + String(i + 1).padStart(2, '0');
+        var desc = type === 'AJP'
+          ? 'Penyesuaian: ' + g.lines[0].nama_akun
+          : ((descByDate[g.date] || []).shift() || 'Jurnal: ' + g.lines[0].nama_akun);
+        var key = g.date + desc;
+        if (used[key]) desc += ' (' + id + ')';
+        used[key] = true;
+        g.lines.forEach(function (l) {
+          out.push(Object.assign({ id: id, tanggal: g.date, keterangan: desc, type: type, category: type === 'AJP' ? 'AJP' : 'Umum' }, l));
+        });
+      });
+    }
+
+    readJournal(juName, 'REGULAR');
+    var ajpName = findSheet(/^(ajp|jurnal penyesuaian)$/i);
+    if (ajpName) readJournal(ajpName, 'AJP');
+    return out;
+  }
+
   function normalizeRows(rawRows) {
     var lines = [];
     var accMap = {};
@@ -415,7 +502,7 @@
           if (!window.XLSX) throw new Error('Parser spreadsheet (SheetJS) belum selesai dimuat.');
           var wb = window.XLSX.read(ev.target.result, { type: 'array', raw: ext === 'csv' });
           var sheet = wb.Sheets[wb.SheetNames[0]];
-          raw = window.XLSX.utils.sheet_to_json(sheet, { defval: '' });
+          raw = readJournalWorkbook(wb) || window.XLSX.utils.sheet_to_json(sheet, { defval: '' });
         }
 
         var norm = normalizeRows(raw);
@@ -435,7 +522,7 @@
           : 'Tidak seimbang (D: ' + formatRp(norm.totalDebit) + ' / K: ' + formatRp(norm.totalCredit) + ')';
         st.className = 'status-pill mono ' + (norm.balanced ? 'is-ok' : 'is-err');
 
-        $('previewTableBody').innerHTML = norm.lines.slice(0, 50).map(function (r) {
+        $('previewTableBody').innerHTML = norm.lines.slice(0, 1000).map(function (r) {
           return '<tr>' +
             '<td class="mono">' + esc(r.date || '-') + '</td>' +
             '<td class="mono">' + esc(r.account_code) + '</td>' +
