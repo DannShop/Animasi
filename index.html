@@ -10,7 +10,6 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/config.js"></script>
 
@@ -31,9 +30,8 @@
       <nav class="nav-links" aria-label="Navigasi utama">
         <a href="#walkthrough">Alur</a>
         <a href="#katalog">Transaksi</a>
-        <a href="#dial">Meja Siklus</a>
         <a href="#simulator">Simulasi</a>
-        <a href="#blueprint">Denah Data</a>
+        <a href="#blueprint">Siklus Akuntansi</a>
       </nav>
 
       <div class="nav-actions">
@@ -45,10 +43,6 @@
           <i data-lucide="shield"></i>
           <span>Admin</span>
         </a>
-        <button type="button" class="nav-btn-ghost" id="btnOpenImport">
-          <i data-lucide="upload"></i>
-          <span>Import Data</span>
-        </button>
         <button type="button" class="nav-btn-mobile" id="btnToggleMenu" aria-label="Buka menu">
           <i data-lucide="menu"></i>
         </button>
@@ -58,13 +52,9 @@
     <div class="mobile-nav" id="mobileNav" hidden>
       <a href="#walkthrough">Alur Cerita</a>
       <a href="#katalog">Transaksi &amp; CoA</a>
-      <a href="#dial">Meja Putar Siklus</a>
       <a href="#simulator">What-If Simulator</a>
-      <a href="#blueprint">Denah &amp; Laporan</a>
+      <a href="#blueprint">Siklus Akuntansi</a>
       <a href="/admin/">Panel Admin</a>
-      <button type="button" class="mobile-import-btn" id="btnOpenImportMobile">
-        <i data-lucide="upload"></i> Import Excel / CSV
-      </button>
     </div>
   </header>
 
@@ -176,7 +166,7 @@
               <h2 class="wt-title" id="wtTitle">Brief &amp; Bukti Transaksi</h2>
               <p class="wt-caption" id="wtCaption">Setiap transaksi klien didokumentasikan sebelum dijurnal.</p>
             </div>
-            <a href="#katalog" class="pill-btn pill-glass-light">
+            <a href="#blueprint" id="btnToJurnal" class="pill-btn pill-glass-light">
               <span>Langsung ke Jurnal</span>
               <i data-lucide="arrow-right"></i>
             </a>
@@ -214,34 +204,6 @@
     </section>
 
     <!-- 4. MEJA PUTAR SIKLUS (MORPHING BACKGROUND + RADIAL DIAL) -->
-    <section class="dial-section" id="dial" data-step="4" data-step-label="Meja Siklus">
-      <div class="container dial-header">
-        <span class="eyebrow eyebrow-light" id="dialEyebrow">Tahap 1 dari 6</span>
-        <h2 class="dial-title" id="dialTitle">Jurnal Umum</h2>
-        <p class="dial-desc" id="dialDesc">Mencatat seluruh bukti transaksi reguler ke sisi Debit dan Kredit secara kronologis.</p>
-        <div class="dial-metrics" id="dialMetrics"></div>
-      </div>
-
-      <div class="dial-stage">
-        <div class="dial-wheel-mask">
-          <div class="dial-wheel" id="dialWheel" role="listbox" aria-label="Tahapan siklus akuntansi"></div>
-        </div>
-
-        <div class="dial-controls">
-          <button type="button" class="dial-arrow" id="dialBtnPrev" aria-label="Tahap sebelumnya">
-            <i data-lucide="chevron-left"></i>
-          </button>
-          <button type="button" class="dial-cta" id="dialCtaBtn">
-            <i data-lucide="arrow-up-right"></i>
-            <span id="dialCtaText">Buka Jurnal Umum</span>
-          </button>
-          <button type="button" class="dial-arrow" id="dialBtnNext" aria-label="Tahap berikutnya">
-            <i data-lucide="chevron-right"></i>
-          </button>
-        </div>
-        <div class="dial-hint mono" id="dialStepIndicator">1 / 6 · Gunakan tombol panah untuk memutar</div>
-      </div>
-    </section>
 
     <!-- 5. WHAT-IF SIMULATOR LIVE -->
     <section class="sim-section" id="simulator" data-step="5" data-step-label="Simulasi">
@@ -308,21 +270,13 @@
     <section class="blueprint-section" id="blueprint" data-step="6" data-step-label="Denah Data">
       <div class="container">
         <div class="blueprint-head">
-          <span class="eyebrow eyebrow-blue">Peta Interaktif &amp; Laporan Asli</span>
-          <h2 class="section-title">Mau cek tahap mana?</h2>
-          <p class="section-desc">
-            Klik ruangan pada denah di bawah untuk menyalakan jalur aliran dana sekaligus membuka tabel perhitungan aslinya.
-          </p>
+          <h2 class="inspector-title" style="color:inherit">Siklus akuntansi</h2>
+          <p>Pilih tahap, dari transaksi sampai neraca saldo setelah penutupan.</p>
+          <span class="mono bp-status" id="bpStatusPill">Debit = Kredit · Selisih Rp0</span>
         </div>
 
         <div class="blueprint-card">
-          <div class="blueprint-toolbar">
-            <span class="mono bp-code">BLUEPRINT · ALUR SIKLUS DS-2026</span>
-            <span class="mono bp-status" id="bpStatusPill">Debit = Kredit · Selisih Rp0</span>
-          </div>
-          <div class="blueprint-svg-wrap">
-            <svg id="floorplanSvg" viewBox="0 0 1000 320" class="floorplan-svg" role="img" aria-label="Denah interaktif aliran siklus akuntansi"></svg>
-          </div>
+          <div class="cycle-tabs" id="cycleTabs" role="tablist" aria-label="Tahapan siklus akuntansi"></div>
         </div>
 
         <div class="inspector-card" id="inspectorCard">
@@ -392,20 +346,12 @@
 
       <div class="footer-bottom mono">
         <span>DS Digital Studio · Siklus Akuntansi Perusahaan Jasa</span>
+        <span>Ubah angka final cukup di file <strong>data.js</strong> atau upload Excel lewat panel admin</span>
       </div>
     </div>
   </footer>
 
   <!-- Floating Keynote Stepper -->
-  <aside class="keynote-stepper" aria-label="Navigasi presentasi">
-    <button type="button" id="stepperPrev" aria-label="Bagian sebelumnya">
-      <i data-lucide="chevron-left"></i>
-    </button>
-    <span class="mono" id="stepperLabel">1 / 6</span>
-    <button type="button" id="stepperNext" aria-label="Bagian berikutnya">
-      <i data-lucide="chevron-right"></i>
-    </button>
-  </aside>
 
   <!-- Slide-Over Detail Drawer -->
   <div class="drawer" id="detailDrawer" aria-hidden="true">
@@ -418,48 +364,6 @@
         </button>
       </div>
       <div class="drawer-content" id="drawerContent"></div>
-    </div>
-  </div>
-
-  <!-- Import Excel / CSV Modal -->
-  <div class="modal" id="importModal" aria-hidden="true">
-    <div class="modal-backdrop" id="importBackdrop"></div>
-    <div class="modal-panel" role="dialog" aria-modal="true" aria-label="Import data dari Excel atau CSV">
-      <div class="drawer-head">
-        <span class="mono drawer-eyebrow">IMPORT EXCEL / CSV</span>
-        <button type="button" class="icon-close" id="importClose" aria-label="Tutup modal">
-          <i data-lucide="x"></i>
-        </button>
-      </div>
-      <div class="modal-body">
-        <h3 class="modal-title">Sinkronkan langsung dari spreadsheet kelompok</h3>
-        <p class="modal-desc">
-          Unggah file <strong>.xlsx</strong>, <strong>.xls</strong>, atau <strong>.csv</strong> dengan kolom:
-          <code class="inline-code">id, date, category, description, type, account_code, debit, credit</code>.
-          Nilai kolom <code>type</code> diisi <code>REGULAR</code> atau <code>AJP</code>.
-        </p>
-
-        <div class="drop-zone" id="fileDropZone">
-          <i data-lucide="file-spreadsheet"></i>
-          <strong>Tarik file ke sini atau klik untuk memilih</strong>
-          <span>Data tersimpan lokal di browser tanpa dikirim ke server mana pun.</span>
-          <input type="file" id="importFileInput" accept=".csv,.xlsx,.xls" hidden />
-        </div>
-
-        <div class="import-preview" id="importPreview" hidden></div>
-
-        <div class="modal-footer-btns">
-          <button type="button" class="pill-btn pill-outline-dark" id="btnModalDownloadCsv">
-            <i data-lucide="download"></i> Unduh Template CSV
-          </button>
-          <button type="button" class="pill-btn pill-outline-dark" id="btnClearCustomData">
-            <i data-lucide="rotate-ccw"></i> Kembali ke data.js
-          </button>
-          <button type="button" class="pill-btn pill-coral" id="btnConfirmImport" disabled>
-            <i data-lucide="check"></i> Terapkan Data
-          </button>
-        </div>
-      </div>
     </div>
   </div>
 

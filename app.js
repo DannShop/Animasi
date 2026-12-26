@@ -10,8 +10,6 @@
 (() => {
   "use strict";
 
-  const STORAGE_KEY = "ds_studio_custom_data_v1";
-
   // ---------- Utility Helpers ----------
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -92,18 +90,7 @@
   // ---------- Application State ----------
   const cloneData = (src) => JSON.parse(JSON.stringify(src));
 
-  const loadInitialDataset = () => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && Array.isArray(parsed.regularTx) && Array.isArray(parsed.adjTx)) {
-          return { ...cloneData(window.DS_DATA), regularTx: parsed.regularTx, adjTx: parsed.adjTx, isCustom: true };
-        }
-      }
-    } catch (_) { /* ignore storage errors */ }
-    return { ...cloneData(window.DS_DATA), isCustom: false };
-  };
+  const loadInitialDataset = () => ({ ...cloneData(window.DS_DATA), isCustom: false });
 
   const state = {
     base: loadInitialDataset(),
@@ -113,7 +100,7 @@
     catalogMode: "tx",       // 'tx' | 'coa'
     catalogFilter: "Semua",
     dialIndex: 0,
-    activeRoom: "jurnal",
+    activeRoom: "transaksi",
     journalFilter: "ALL",    // 'ALL' | 'REG' | 'AJP'
     ledgerCode: "111",
     lajurView: "AJP",        // 'AJP' | 'SHEET'
@@ -226,7 +213,7 @@
         const c = Number(l.credit) || 0;
         running[l.code] += acc.normal === "D" ? d - c : c - d;
         ledgers[l.code].push({
-          date: tx.date, id: tx.id, desc: tx.desc,
+          date: tx.date, id: tx.id, desc: tx.desc, ref: adjTx.includes(tx) ? "AJP" : "JU",
           debit: d, credit: c, balance: running[l.code]
         });
       });
@@ -376,18 +363,7 @@
 
   // Teks ringkasan mengikuti data aktif (jumlah transaksi/akun bisa berubah)
   const syncStaticText = () => {
-    const e = baselineEngine, n = e.regTx.length, a = e.adjTx.length, m = state.base.coa.length;
-    const room = (id, sub) => { const r = state.base.floorplanRooms.find((x) => x.id === id); if (r) r.sub = sub; };
-    const stage = (id, desc) => { const s = state.base.cycleStages.find((x) => x.id === id); if (s) s.desc = desc; };
-    room("bukti", `${n} Reg + ${a} AJP`);
-    room("buku-besar", `${m} Akun`);
-    room("nssb", rp(e.nssbTot.td));
-    stage("jurnal", `Pencatatan kronologis ${n} transaksi reguler dengan validasi Debit = Kredit.`);
-    stage("buku-besar", `Posting setiap mutasi ke ${m} akun dengan saldo berjalan otomatis.`);
-    stage("nssb", `Ringkasan saldo seluruh akun sebelum penyesuaian (${rp(e.nssbTot.td)}).`);
-    stage("lajur", `Integrasi ${a} jurnal penyesuaian ke dalam Neraca Lajur 10 kolom.`);
-    stage("laporan", `Laba Bersih (${rp(e.netIncome)}), Modal Akhir (${rp(e.modalAkhir)}), dan Total Aset (${rp(e.totalAssetsNet)}).`);
-    stage("nssp", `Penutupan akun nominal menjadi nol dan penguncian NSSP (${rp(e.nsspD)}).`);
+    const n = baselineEngine.regTx.length, a = baselineEngine.adjTx.length;
     const sc = state.base.walkthroughScenes;
     if (sc[2]) sc[2].title = `${a} penyesuaian menyempurnakan laporan.`;
     if (sc[3]) sc[3].caption = `Lanjutkan menggulir untuk memeriksa seluruh ${n} transaksi + ${a} AJP.`;
@@ -512,8 +488,13 @@
     if (progress > 0.62) {
       const p = (progress - 0.62) / 0.38;
       const eased = p * p * (3 - 2 * p);
-      const maxZoom = window.innerWidth <= 640 ? 1.15 : (window.innerWidth <= 1024 ? 1.75 : 2.55);
-      const scale = 0.72 + eased * maxZoom;
+      let start = 0.72, end = 3.27;
+      if (window.innerWidth <= 1024) {
+        const shell = $(".laptop-shell");
+        end = Math.min((window.innerWidth * 0.94) / (shell.offsetWidth * 1.12), (window.innerHeight * 0.7) / shell.offsetHeight);
+        start = end * 0.7;
+      }
+      const scale = start + eased * (end - start);
       portal.style.opacity = String(Math.min(1, p * 2.2));
       portal.style.transform = `scale(${scale.toFixed(3)})`;
     } else {
@@ -598,69 +579,6 @@
     refreshIcons();
   };
 
-  // ---------- 4. Meja Putar Siklus (Radial Dial + Morphing Color) ----------
-  const getDialRadius = () => {
-    const w = window.innerWidth;
-    if (w <= 640) return Math.min(126, Math.round(w * 0.33));
-    if (w <= 1024) return 200;
-    return 230;
-  };
-
-  const renderDialWheel = () => {
-    const stages = state.base.cycleStages;
-    const n = stages.length;
-    const radius = getDialRadius();
-    const angleStep = 360 / n;
-
-    $("#dialWheel").innerHTML = stages.map((st, i) => {
-      const deg = i * angleStep;
-      return `
-        <button type="button" class="dial-node ${i === state.dialIndex ? "active" : ""}"
-          data-dial-idx="${i}"
-          style="transform: rotate(${deg}deg) translate(0, -${radius}px) rotate(${-deg + state.dialIndex * angleStep}deg);">
-          <span class="node-num">0${i + 1}</span>
-          <span class="node-name">${esc(st.shortTitle)}</span>
-        </button>`;
-    }).join("");
-    updateDialActive();
-  };
-
-  const getStageMetrics = (stageId) => {
-    const kasAcc = resolveKeyAccounts(state.base.coa).kas;
-    const kasBal = kasAcc ? (engine.nsd[kasAcc.code] || 0) : 0;
-    if (stageId === "jurnal") return [`${engine.regTx.length} Transaksi`, `${engine.adjTx.length} AJP`, "Balanced D = K"];
-    if (stageId === "buku-besar") return [`${state.base.coa.length} Akun Aktif`, `Kas ${rpShort(kasBal)}`, "Saldo Berjalan Live"];
-    if (stageId === "nssb") return [`D ${rpShort(engine.nssbTot.td)}`, `K ${rpShort(engine.nssbTot.tk)}`, `Selisih ${rp(engine.nssbTot.diff)}`];
-    if (stageId === "lajur") return [`AJP ${rpShort(engine.ajpTotD)}`, `NSD ${rpShort(engine.nsdTot.td)}`, "10 Kolom Lengkap"];
-    if (stageId === "laporan") return [`Laba ${rpShort(engine.netIncome)}`, `Modal ${rpShort(engine.modalAkhir)}`, `Neraca ${rpShort(engine.totalAssetsNet)}`];
-    return [`NSSP ${rpShort(engine.nsspD)}`, `Akum. ${rpShort(engine.totalContraAsset)}`, state.isClosed ? "Status: Ditutup" : "Siap Tutup Buku"];
-  };
-
-  const updateDialActive = () => {
-    const stages = state.base.cycleStages;
-    const angleStep = 360 / stages.length;
-    const st = stages[state.dialIndex];
-
-    const dialSec = $("#dial");
-    dialSec.style.setProperty("--dial-bg", st.bg);
-    dialSec.style.setProperty("--dial-accent", st.accent);
-
-    $("#dialWheel").style.transform = `rotate(${-state.dialIndex * angleStep}deg)`;
-    const radius = getDialRadius();
-    $$(".dial-node").forEach((node, i) => {
-      const deg = i * angleStep;
-      node.classList.toggle("active", i === state.dialIndex);
-      node.style.transform = `rotate(${deg}deg) translate(0, -${radius}px) rotate(${state.dialIndex * angleStep - deg}deg)`;
-    });
-
-    $("#dialEyebrow").textContent = `Tahap ${state.dialIndex + 1} dari ${stages.length}`;
-    $("#dialTitle").textContent = st.title;
-    $("#dialDesc").textContent = st.desc;
-    $("#dialMetrics").innerHTML = getStageMetrics(st.id).map((m) => `<span class="dial-chip">${esc(m)}</span>`).join("");
-    $("#dialCtaText").textContent = `Buka ${st.title}`;
-    $("#dialStepIndicator").textContent = `${state.dialIndex + 1} / ${stages.length} · Gunakan panah atau klik cakram`;
-  };
-
   // ---------- 5. What-If Simulator Live ----------
   const renderSimulator = () => {
     const simItems = getSimItems(state.base.coa);
@@ -725,48 +643,77 @@
     `;
   };
 
-  // ---------- 6. Blueprint 2D Floorplan + Inspector ----------
+  // ---------- 6. Tab Siklus Akuntansi ----------
+  const STAGES = [
+    ["transaksi", "Transaksi", "Daftar transaksi selama periode berjalan."],
+    ["pda", "PDA", "Pengaruh tiap transaksi pada Aset = Liabilitas + Ekuitas."],
+    ["jurnal", "Jurnal Umum", "Pencatatan kronologis transaksi reguler (tanpa penyesuaian)."],
+    ["buku-besar", "Buku Besar", "Posting per akun. Kolom Ref menunjukkan asal: JU atau AJP."],
+    ["nssb", "Neraca Saldo", "Saldo akun sebelum penyesuaian."],
+    ["ajp", "AJP", "Jurnal penyesuaian akhir periode."],
+    ["nsd", "NS Disesuaikan", "Saldo akun setelah penyesuaian."],
+    ["lajur", "Worksheet", "Neraca lajur 10 kolom."],
+    ["laporan", "Laporan Keuangan", "Laba Rugi, Perubahan Ekuitas, dan Posisi Keuangan."],
+    ["jp", "Jurnal Penutup", "Menutup Pendapatan, Beban, dan Prive."],
+    ["nssp", "NSSP", "Neraca saldo setelah penutupan, hanya akun riil."]
+  ].map(([id, label, desc]) => ({ id, label, desc }));
+
+  const tableHtml = (head, rows, foot = "") => `<div class="table-scroll"><table class="acc-table"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody>${foot ? `<tfoot><tr>${foot}</tr></tfoot>` : ""}</table></div>`;
+
+  const journalHtml = (list) => {
+    let d = 0, k = 0;
+    const rows = list.map((tx) => tx.lines.map((l, i) => {
+      d += Number(l.debit) || 0; k += Number(l.credit) || 0;
+      return `<tr><td class="mono">${i ? "" : esc(tx.date)}</td><td class="${l.credit > 0 ? "indent-credit" : ""}">${esc(engine.coaMap[l.code]?.name || l.code)}</td><td class="mono">${esc(l.code)}</td><td class="num">${l.debit ? rp(l.debit) : "-"}</td><td class="num">${l.credit ? rp(l.credit) : "-"}</td></tr>`;
+    }).join("")).join("");
+    return tableHtml(`<th>Tanggal</th><th>Nama Akun</th><th>Ref</th><th class="num">Debit</th><th class="num">Kredit</th>`, rows,
+      `<td colspan="3">TOTAL</td><td class="num">${rp(d)}</td><td class="num">${rp(k)}</td>`);
+  };
+
+  const pdaHtml = () => {
+    const used = new Set(engine.regTx.flatMap((t) => t.lines.map((l) => l.code)));
+    const cols = state.base.coa.filter((a) => used.has(a.code) && (a.group === "Aset" || a.group === "Liabilitas"));
+    const totals = cols.map(() => 0);
+    let eq = 0;
+    const cell = (v) => `<td class="num">${v ? rp(v) : "-"}</td>`;
+    const rows = engine.regTx.map((tx, n) => {
+      const net = (l) => (Number(l.debit) || 0) - (Number(l.credit) || 0);
+      const vals = cols.map((a) => tx.lines.filter((l) => l.code === a.code).reduce((s, l) => s + net(l), 0) * (a.group === "Aset" ? 1 : -1));
+      const eqLines = tx.lines.filter((l) => ["Ekuitas", "Pendapatan", "Beban"].includes(engine.coaMap[l.code]?.group));
+      const e = -eqLines.reduce((s, l) => s + net(l), 0);
+      vals.forEach((v, i) => { totals[i] += v; });
+      eq += e;
+      return `<tr><td>${n + 1}</td><td class="mono">${esc(tx.date)}</td>${vals.map(cell).join("")}${cell(e)}<td>${esc(eqLines.map((l) => engine.coaMap[l.code].name).join(", "))}</td></tr>`;
+    }).join("");
+    const sum = (group) => cols.reduce((s, a, i) => s + (a.group === group ? totals[i] : 0), 0);
+    const ok = sum("Aset") === sum("Liabilitas") + eq;
+    return tableHtml(`<th>No</th><th>Tanggal</th>${cols.map((a) => `<th class="num">${esc(a.name)}</th>`).join("")}<th class="num">Ekuitas</th><th>Keterangan</th>`, rows,
+      `<td colspan="2">TOTAL</td>${totals.map(cell).join("")}${cell(eq)}<td></td>`) +
+      `<p><span class="status-inline ${ok ? "status-ok" : "status-warn"}">Aset ${rp(sum("Aset"))} = Liabilitas + Ekuitas ${rp(sum("Liabilitas") + eq)}</span></p>`;
+  };
+
+  const trialHtml = (bal, tot) => tableHtml(`<th>Kode</th><th>Nama Akun</th><th class="num">Debit</th><th class="num">Kredit</th>`,
+    state.base.coa.filter((a) => bal[a.code]).map((a) => {
+      const { d, k } = engine.toDK(a.code, bal[a.code]);
+      return `<tr><td class="mono">${esc(a.code)}</td><td>${esc(a.name)}</td><td class="num">${d ? rp(d) : "-"}</td><td class="num">${k ? rp(k) : "-"}</td></tr>`;
+    }).join(""), `<td colspan="2">TOTAL</td><td class="num">${rp(tot.td)}</td><td class="num">${rp(tot.tk)}</td>`);
+
+  const trialNssp = (rows) => tableHtml(`<th>Kode</th><th>Nama Akun</th><th>Kelompok</th><th class="num">Debit</th><th class="num">Kredit</th>`, rows,
+    `<td colspan="3">TOTAL NSSP</td><td class="num">${rp(engine.nsspD)}</td><td class="num">${rp(engine.nsspK)}</td>`);
+
   const renderFloorplan = () => {
-    const rooms = state.base.floorplanRooms;
-    const pipes = [
-      { from: "bukti", to: "jurnal", d: "M142,140 L158,140 L158,90 L175,90" },
-      { from: "bukti", to: "buku-besar", d: "M142,180 L158,180 L158,230 L175,230" },
-      { from: "jurnal", to: "nssb", d: "M320,90 L342,90 L342,145 L365,145" },
-      { from: "buku-besar", to: "nssb", d: "M320,230 L342,230 L342,175 L365,175" },
-      { from: "nssb", to: "lajur", d: "M495,145 L517,145 L517,90 L540,90" },
-      { from: "nssb", to: "laporan", d: "M495,175 L517,175 L517,230 L540,230" },
-      { from: "lajur", to: "nssp", d: "M685,90 L710,90 L710,140 L735,140" },
-      { from: "laporan", to: "nssp", d: "M685,230 L710,230 L710,180 L735,180" }
-    ];
-
-    const pipeHtml = pipes.map((p) => {
-      const act = p.from === state.activeRoom || p.to === state.activeRoom;
-      return `<path class="fp-pipe ${act ? "pipe-active" : ""}" d="${p.d}"></path>`;
-    }).join("");
-
-    const roomHtml = rooms.map((r, i) => {
-      const isAct = r.id === state.activeRoom;
-      return `
-        <g class="fp-room ${isAct ? "active" : ""}" data-room-id="${r.id}">
-          <rect class="room-bg" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="16"
-            fill="${isAct ? "#1E3A5F" : "rgba(255,255,255,0.06)"}"
-            stroke="${isAct ? "#FF6B4A" : "rgba(148,163,184,0.45)"}" stroke-width="${isAct ? 3 : 1.5}"></rect>
-          <text x="${r.x + 16}" y="${r.y + 30}" fill="${isAct ? "#FF6B4A" : "#38BDF8"}" font-family="JetBrains Mono" font-size="11" font-weight="700">0${i + 1}</text>
-          <text x="${r.x + 16}" y="${r.y + 56}" fill="#FBF9F5" font-family="Plus Jakarta Sans" font-size="14" font-weight="800">${esc(r.label)}</text>
-          <text x="${r.x + 16}" y="${r.y + 78}" fill="rgba(251,249,245,0.65)" font-family="JetBrains Mono" font-size="10.5">${esc(r.sub)}</text>
-        </g>`;
-    }).join("");
-
-    $("#floorplanSvg").innerHTML = pipeHtml + roomHtml;
+    const bar = $("#cycleTabs");
+    bar.innerHTML = STAGES.map((r, i) => `<button type="button" role="tab" aria-selected="${r.id === state.activeRoom}" class="cycle-tab ${r.id === state.activeRoom ? "active" : ""}" data-room-id="${r.id}">${i + 1}. ${r.label}</button>`).join("");
+    const on = bar.querySelector(".active");
+    if (on) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
     renderInspector();
   };
 
   const renderInspector = () => {
-    const rooms = state.base.floorplanRooms;
-    const idx = rooms.findIndex((r) => r.id === state.activeRoom);
-    const room = rooms[idx] || rooms[0];
+    const idx = Math.max(0, STAGES.findIndex((r) => r.id === state.activeRoom));
+    const room = STAGES[idx];
 
-    $("#inspectorRoomTag").textContent = `TAHAP 0${idx + 1} · ${state.base.meta.period.toUpperCase()}`;
+    $("#inspectorRoomTag").textContent = `Tahap ${idx + 1} dari ${STAGES.length} · ${state.base.meta.period}`;
     $("#inspectorTitle").textContent = room.label;
     $("#inspectorDesc").textContent = room.desc;
 
@@ -774,55 +721,13 @@
     const body = $("#inspectorBody");
     actions.innerHTML = "";
 
-    if (room.id === "bukti") {
-      const firstCode = state.base.coa[0]?.code || "-";
-      const lastCode = state.base.coa[state.base.coa.length - 1]?.code || "-";
-      body.innerHTML = `
-        <div class="summary-grid-4">
-          <div class="summary-box"><span>Transaksi Reguler</span><strong>${engine.regTx.length}</strong><small>Dasar NSSB ${rpShort(engine.nssbTot.td)}</small></div>
-          <div class="summary-box"><span>Penyesuaian (AJP)</span><strong>${engine.adjTx.length}</strong><small>Total AJP ${rpShort(engine.ajpTotD)}</small></div>
-          <div class="summary-box"><span>Jumlah Akun (CoA)</span><strong>${state.base.coa.length}</strong><small>Kode ${esc(firstCode)} – ${esc(lastCode)}</small></div>
-          <div class="summary-box"><span>Validasi Sistem</span><strong>${engine.isBalanced ? "Balanced" : "Cek"}</strong><small>Selisih akhir ${rp(engine.nsspD - engine.nsspK)}</small></div>
-        </div>
-        <p style="margin:0;color:var(--muted);font-size:0.88rem;line-height:1.6;">
-          Klik ruangan <strong>Jurnal Umum</strong> untuk melihat ayat jurnal lengkap, atau gunakan tombol <strong>Import Data</strong> di header jika kelompok punya file revisi <code>.xlsx</code> / <code>.csv</code>.
-        </p>`;
+    if (room.id === "transaksi") {
+      body.innerHTML = tableHtml(`<th>No</th><th>Tanggal</th><th>Transaksi</th>`,
+        engine.regTx.map((t, i) => `<tr><td>${i + 1}</td><td class="mono">${esc(t.date)}</td><td>${esc(t.desc)}</td></tr>`).join(""));
+    } else if (room.id === "pda") {
+      body.innerHTML = pdaHtml();
     } else if (room.id === "jurnal") {
-      actions.innerHTML = `
-        <div class="sub-tabs">
-          <button type="button" class="sub-tab ${state.journalFilter === "ALL" ? "active" : ""}" data-jf="ALL">Semua</button>
-          <button type="button" class="sub-tab ${state.journalFilter === "REG" ? "active" : ""}" data-jf="REG">Reguler (${engine.regTx.length})</button>
-          <button type="button" class="sub-tab ${state.journalFilter === "AJP" ? "active" : ""}" data-jf="AJP">AJP (${engine.adjTx.length})</button>
-        </div>`;
-
-      const list = state.journalFilter === "REG" ? engine.regTx
-        : state.journalFilter === "AJP" ? engine.adjTx
-          : engine.regTx.concat(engine.adjTx);
-
-      let sumD = 0, sumK = 0;
-      const rows = list.map((tx) => tx.lines.map((l, li) => {
-        const acc = engine.coaMap[l.code];
-        sumD += Number(l.debit) || 0;
-        sumK += Number(l.credit) || 0;
-        return `
-          <tr>
-            <td class="mono">${li === 0 ? esc(tx.date) : ""}</td>
-            <td class="mono">${li === 0 ? esc(tx.id) : ""}</td>
-            <td class="${l.credit > 0 ? "indent-credit" : ""}">${esc(acc ? acc.name : l.code)}</td>
-            <td class="mono">${esc(l.code)}</td>
-            <td class="num">${l.debit ? rp(l.debit) : "-"}</td>
-            <td class="num">${l.credit ? rp(l.credit) : "-"}</td>
-          </tr>`;
-      }).join("")).join("");
-
-      body.innerHTML = `
-        <div class="table-scroll">
-          <table class="acc-table">
-            <thead><tr><th>Tanggal</th><th>ID</th><th>Nama Akun</th><th>Ref</th><th class="num">Debit</th><th class="num">Kredit</th></tr></thead>
-            <tbody>${rows}</tbody>
-            <tfoot><tr><td colspan="4">TOTAL JURNAL</td><td class="num">${rp(sumD)}</td><td class="num">${rp(sumK)}</td></tr></tfoot>
-          </table>
-        </div>`;
+      body.innerHTML = journalHtml(engine.regTx);
     } else if (room.id === "buku-besar") {
       const selAcc = engine.coaMap[state.ledgerCode] || state.base.coa[0];
       const moves = engine.ledgers[selAcc.code] || [];
@@ -833,7 +738,7 @@
       const rows = moves.length ? moves.map((m) => `
         <tr>
           <td class="mono">${esc(m.date)}</td>
-          <td class="mono">${esc(m.id)}</td>
+          <td class="mono">${m.ref}</td>
           <td>${esc(m.desc)}</td>
           <td class="num">${m.debit ? rp(m.debit) : "-"}</td>
           <td class="num">${m.credit ? rp(m.credit) : "-"}</td>
@@ -853,50 +758,12 @@
           </table>
         </div>`;
     } else if (room.id === "nssb") {
-      const rows = state.base.coa.filter((a) => engine.nssb[a.code] !== 0).map((a) => {
-        const { d, k } = engine.toDK(a.code, engine.nssb[a.code]);
-        return `<tr><td class="mono">${a.code}</td><td>${esc(a.name)}</td><td>${esc(a.group)}</td><td class="num">${d ? rp(d) : "-"}</td><td class="num">${k ? rp(k) : "-"}</td></tr>`;
-      }).join("");
-      body.innerHTML = `
-        <div style="margin-bottom:1rem;">
-          <span class="status-inline ${engine.nssbTot.diff === 0 ? "status-ok" : "status-warn"}">
-            ${engine.nssbTot.diff === 0 ? "BALANCED — Selisih Rp0" : `Selisih ${rp(engine.nssbTot.diff)}`}
-          </span>
-        </div>
-        <div class="table-scroll">
-          <table class="acc-table">
-            <thead><tr><th>Kode</th><th>Nama Akun</th><th>Kelompok</th><th class="num">Debit</th><th class="num">Kredit</th></tr></thead>
-            <tbody>${rows}</tbody>
-            <tfoot><tr><td colspan="3">TOTAL NERACA SALDO SEBELUM PENYESUAIAN</td><td class="num">${rp(engine.nssbTot.td)}</td><td class="num">${rp(engine.nssbTot.tk)}</td></tr></tfoot>
-          </table>
-        </div>`;
+      body.innerHTML = trialHtml(engine.nssb, engine.nssbTot);
+    } else if (room.id === "ajp") {
+      body.innerHTML = journalHtml(engine.adjTx);
+    } else if (room.id === "nsd") {
+      body.innerHTML = trialHtml(engine.nsd, engine.nsdTot);
     } else if (room.id === "lajur") {
-      actions.innerHTML = `
-        <div class="sub-tabs">
-          <button type="button" class="sub-tab ${state.lajurView === "AJP" ? "active" : ""}" data-lv="AJP">${engine.adjTx.length} Jurnal AJP</button>
-          <button type="button" class="sub-tab ${state.lajurView === "SHEET" ? "active" : ""}" data-lv="SHEET">Neraca Lajur 10 Kolom</button>
-        </div>`;
-
-      if (state.lajurView === "AJP") {
-        const rows = engine.adjTx.map((tx) => tx.lines.map((l, li) => {
-          const acc = engine.coaMap[l.code];
-          return `<tr>
-            <td class="mono">${li === 0 ? esc(tx.id) : ""}</td>
-            <td>${li === 0 ? esc(tx.desc) : ""}</td>
-            <td class="${l.credit > 0 ? "indent-credit" : ""}">${esc(acc ? acc.name : l.code)}</td>
-            <td class="num">${l.debit ? rp(l.debit) : "-"}</td>
-            <td class="num">${l.credit ? rp(l.credit) : "-"}</td>
-          </tr>`;
-        }).join("")).join("");
-        body.innerHTML = `
-          <div class="table-scroll">
-            <table class="acc-table">
-              <thead><tr><th>ID</th><th>Keterangan</th><th>Akun</th><th class="num">Debit</th><th class="num">Kredit</th></tr></thead>
-              <tbody>${rows}</tbody>
-              <tfoot><tr><td colspan="3">TOTAL AJP</td><td class="num">${rp(engine.ajpTotD)}</td><td class="num">${rp(engine.ajpTotK)}</td></tr></tfoot>
-            </table>
-          </div>`;
-      } else {
         const w = engine.worksheet;
         let lrD = 0, lrK = 0, nrD = 0, nrK = 0;
         const rows = w.map((r) => {
@@ -950,7 +817,6 @@
               </tfoot>
             </table>
           </div>`;
-      }
     } else if (room.id === "laporan") {
       actions.innerHTML = `
         <div class="sub-tabs">
@@ -1009,7 +875,7 @@
             </div>
           </div>`;
       }
-    } else if (room.id === "nssp") {
+    } else if (room.id === "jp" || room.id === "nssp") {
       const jpRows = engine.closingEntries.map((jp) => jp.lines.map((l, li) => `
         <tr>
           <td class="mono">${li === 0 ? esc(jp.id) : ""}</td>
@@ -1033,21 +899,14 @@
           <td class="num">${r.d ? rp(r.d) : "-"}</td><td class="num">${r.k ? rp(r.k) : "-"}</td>
         </tr>`).join("");
 
-      body.innerHTML = `
+      body.innerHTML = room.id === "nssp"
+        ? trialNssp(nsspBody)
+        : `
         <div class="closing-banner ${state.isClosed ? "closed" : ""}">
-          <div>
-            <strong>${state.isClosed ? "Buku Desember 2026 Telah Ditutup" : "Simulasi Penutupan Buku Siap Dijalankan"}</strong>
-            <div style="font-size:0.84rem;color:var(--muted);margin-top:0.2rem;">
-              ${state.isClosed ? "Seluruh akun Pendapatan, Beban, dan Prive menjadi Rp0. Hanya akun riil yang tersisa di NSSP." : "Klik tombol untuk mem-nol-kan akun nominal dan menampilkan NSSP final."}
-            </div>
-          </div>
-          <button type="button" class="pill-btn ${state.isClosed ? "pill-outline-dark" : "pill-coral"}" id="btnToggleCloseBook">
-            <i data-lucide="${state.isClosed ? "rotate-ccw" : "lock"}"></i>
-            <span>${state.isClosed ? "Buka Kembali Buku" : "Simulasikan Tutup Buku"}</span>
-          </button>
+          <strong>${state.isClosed ? "Buku sudah ditutup" : "Simulasi tutup buku"}</strong>
+          <button type="button" class="pill-btn ${state.isClosed ? "pill-outline-dark" : "pill-coral"}" id="btnToggleCloseBook">${state.isClosed ? "Buka kembali" : "Tutup buku"}</button>
         </div>
-
-        <h4 class="sub-heading">1. Status Akun Nominal (Sementara)</h4>
+        <h4 class="sub-heading">Status akun nominal</h4>
         <div class="table-scroll">
           <table class="acc-table">
             <thead><tr><th>Kode</th><th>Nama Akun</th><th>Kelompok</th><th class="num">Saldo</th><th>Status</th></tr></thead>
@@ -1055,7 +914,7 @@
           </table>
         </div>
 
-        <h4 class="sub-heading">2. Jurnal Penutup (4 Ayat Otomatis)</h4>
+        <h4 class="sub-heading">Jurnal penutup</h4>
         <div class="table-scroll">
           <table class="acc-table">
             <thead><tr><th>ID</th><th>Keterangan</th><th>Akun</th><th class="num">Debit</th><th class="num">Kredit</th></tr></thead>
@@ -1063,14 +922,7 @@
           </table>
         </div>
 
-        <h4 class="sub-heading">3. Neraca Saldo Setelah Penutupan (NSSP)</h4>
-        <div class="table-scroll">
-          <table class="acc-table">
-            <thead><tr><th>Kode</th><th>Nama Akun Riil</th><th>Kelompok</th><th class="num">Debit</th><th class="num">Kredit</th></tr></thead>
-            <tbody>${nsspBody}</tbody>
-            <tfoot><tr><td colspan="3">TOTAL NSSP FINAL</td><td class="num">${rp(engine.nsspD)}</td><td class="num">${rp(engine.nsspK)}</td></tr></tfoot>
-          </table>
-        </div>`;
+        `;
     }
     refreshIcons();
   };
@@ -1149,164 +1001,15 @@
     toast("Template CSV berhasil diunduh.");
   };
 
-  const parseCsvLine = (line, delim = ",") => {
-    const res = [];
-    let cur = "", inQ = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (ch === '"' && line[i + 1] === '"' && inQ) { cur += '"'; i++; }
-      else if (ch === '"') inQ = !inQ;
-      else if (ch === delim && !inQ) { res.push(cur.trim()); cur = ""; }
-      else cur += ch;
-    }
-    res.push(cur.trim());
-    return res;
-  };
-
-  const parseAmount = (v) => {
-    if (typeof v === "number") return Number.isFinite(v) ? v : 0;
-    let s = String(v ?? "").replace(/rp\.?/i, "").replace(/,-\s*$/, "").replace(/[^\d.,-]/g, "");
-    if (/^-?\d{1,3}([.,]\d{3})+$/.test(s)) s = s.replace(/[.,]/g, "");
-    else if (s.lastIndexOf(",") > s.lastIndexOf(".")) s = s.replace(/\./g, "").replace(",", ".");
-    else s = s.replace(/,/g, "");
-    return Number(s) || 0;
-  };
-
-  const toIsoDate = (v) => {
-    const d = typeof v === "number" ? window.XLSX?.SSF?.parse_date_code(v) : null;
-    if (!d) return v;
-    const pad = (n) => String(n).padStart(2, "0");
-    return `${d.y}-${pad(d.m)}-${pad(d.d)}`;
-  };
-
-  const handleParsedRows = (rawRows) => {
-    const preview = $("#importPreview");
-    const confirmBtn = $("#btnConfirmImport");
-    const validCodes = new Set(state.base.coa.map((a) => a.code));
-    const groupedReg = new Map();
-    const groupedAdj = new Map();
-    const unknown = new Set();
-
-    rawRows.forEach((r) => {
-      const id = String(r.id || "").trim();
-      const code = String(r.account_code || "").trim();
-      if (!id || !code) return;
-      if (!validCodes.has(code)) unknown.add(code);
-      const isAjp = String(r.type || "REGULAR").toUpperCase() === "AJP";
-      const map = isAjp ? groupedAdj : groupedReg;
-      if (!map.has(id)) {
-        map.set(id, {
-          id,
-          date: String(toIsoDate(r.date) || "2026-12-31").trim(),
-          category: String(r.category || (isAjp ? "AJP" : "Aset")).trim(),
-          desc: String(r.description || id).trim(),
-          lines: []
-        });
-      }
-      map.get(id).lines.push({
-        code,
-        debit: parseAmount(r.debit),
-        credit: parseAmount(r.credit)
-      });
-    });
-
-    const regTx = Array.from(groupedReg.values());
-    const adjTx = Array.from(groupedAdj.values());
-    preview.hidden = false;
-
-    if (!regTx.length && !adjTx.length) {
-      preview.innerHTML = `<strong style="color:var(--coral-dark);">Format tidak sesuai.</strong> Pastikan ada kolom <code>id, date, category, description, type, account_code, debit, credit</code>.`;
-      confirmBtn.disabled = true;
-      state.pendingImport = null;
-      return;
-    }
-
-    const testEng = computeAccounting(regTx, adjTx);
-    state.pendingImport = unknown.size ? null : { regTx, adjTx };
-    confirmBtn.disabled = unknown.size > 0;
-
-    preview.innerHTML = `
-      <strong>${regTx.length} Transaksi Reguler</strong> &amp; <strong>${adjTx.length} AJP</strong> terbaca.<br/>
-      NSSB: <span class="mono">${rp(testEng.nssbTot.td)}</span> · Laba Bersih: <span class="mono">${rp(testEng.netIncome)}</span> · NSSP: <span class="mono">${rp(testEng.nsspD)}</span><br/>
-      ${unknown.size ? `<span style="color:var(--coral-dark);">Kode akun belum ada di CoA: ${esc(Array.from(unknown).join(", "))}.</span><br/>` : ""}
-      <span class="status-inline ${testEng.isBalanced ? "status-ok" : "status-warn"}" style="margin-top:0.5rem;">
-        ${testEng.isBalanced ? "Semua Balanced (Selisih Rp0)" : "Perlu cek — ada selisih D/K"}
-      </span>`;
-  };
-
-  const handleFileUpload = (file) => {
-    if (!file) return;
-    const ext = file.name.split(".").pop().toLowerCase();
-    const reader = new FileReader();
-
-    if (ext === "csv") {
-      reader.onload = (e) => {
-        const lines = String(e.target.result || "").split(/\r?\n/).filter((l) => l.trim());
-        if (lines.length < 2) return;
-        const delim = lines[0].split(";").length > lines[0].split(",").length ? ";" : ",";
-        const headers = parseCsvLine(lines[0], delim).map((h) => h.toLowerCase());
-        const rows = lines.slice(1).map((line) => {
-          const vals = parseCsvLine(line, delim);
-          const obj = {};
-          headers.forEach((h, i) => { obj[h] = vals[i] ?? ""; });
-          return obj;
-        });
-        handleParsedRows(rows);
-      };
-      reader.readAsText(file);
-    } else if (ext === "xlsx" || ext === "xls") {
-      if (!window.XLSX) {
-        toast("Parser Excel butuh koneksi internet. Simpan sebagai .csv dari Excel lalu upload lagi.");
-        return;
-      }
-      reader.onload = (e) => {
-        const wb = window.XLSX.read(new Uint8Array(e.target.result), { type: "array" });
-        const ws = wb.Sheets[wb.SheetNames[0]];
-        const rows = window.XLSX.utils.sheet_to_json(ws, { defval: "" });
-        const normalized = rows.map((r) => {
-          const obj = {};
-          Object.keys(r).forEach((k) => { obj[k.trim().toLowerCase()] = r[k]; });
-          return obj;
-        });
-        handleParsedRows(normalized);
-      };
-      reader.readAsArrayBuffer(file);
-    } else {
-      toast("Format tidak didukung. Pilih file .csv, .xlsx, atau .xls.");
-    }
-  };
-
-  const openModal = () => {
-    $("#importModal").classList.add("open");
-    $("#importModal").setAttribute("aria-hidden", "false");
-  };
-
-  const closeModal = () => {
-    $("#importModal").classList.remove("open");
-    $("#importModal").setAttribute("aria-hidden", "true");
-  };
-
   // ---------- Full UI Refresh ----------
   const refreshAll = () => {
     recompute();
     syncStaticText();
     renderHeroAndChrome();
     renderCatalog();
-    updateDialActive();
     renderSimulator();
     renderFloorplan();
     refreshIcons();
-  };
-
-  // ---------- Scroll Spy & Keynote Stepper ----------
-  const STEP_SECTIONS = ["#hero", "#walkthrough", "#katalog", "#dial", "#simulator", "#blueprint"];
-
-  const jumpStep = (idx) => {
-    const clamped = (idx + STEP_SECTIONS.length) % STEP_SECTIONS.length;
-    state.activeStepIdx = clamped;
-    const el = $(STEP_SECTIONS[clamped]);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    $("#stepperLabel").textContent = `${clamped + 1} / ${STEP_SECTIONS.length}`;
   };
 
   const bindScrollEvents = () => {
@@ -1316,17 +1019,6 @@
         requestAnimationFrame(updateWalkthroughScroll);
         wtTicking = true;
       }
-
-      const mid = window.scrollY + window.innerHeight * 0.35;
-      STEP_SECTIONS.forEach((sel, i) => {
-        const el = $(sel);
-        if (!el) return;
-        const top = el.offsetTop;
-        if (mid >= top && mid < top + el.offsetHeight) {
-          state.activeStepIdx = i;
-          $("#stepperLabel").textContent = `${i + 1} / ${STEP_SECTIONS.length}`;
-        }
-      });
     }, { passive: true });
   };
 
@@ -1368,26 +1060,7 @@
       }
     });
 
-    $("#dialBtnPrev").addEventListener("click", () => {
-      state.dialIndex = (state.dialIndex - 1 + state.base.cycleStages.length) % state.base.cycleStages.length;
-      updateDialActive();
-    });
-    $("#dialBtnNext").addEventListener("click", () => {
-      state.dialIndex = (state.dialIndex + 1) % state.base.cycleStages.length;
-      updateDialActive();
-    });
-    $("#dialWheel").addEventListener("click", (e) => {
-      const node = e.target.closest("[data-dial-idx]");
-      if (!node) return;
-      state.dialIndex = Number(node.dataset.dialIdx);
-      updateDialActive();
-    });
-    $("#dialCtaBtn").addEventListener("click", () => {
-      const st = state.base.cycleStages[state.dialIndex];
-      state.activeRoom = st.roomId;
-      renderFloorplan();
-      $("#inspectorCard").scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    $("#btnToJurnal").addEventListener("click", () => { state.activeRoom = "jurnal"; renderFloorplan(); });
 
     $("#simChips").addEventListener("click", (e) => {
       const chip = e.target.closest("[data-sim-key]");
@@ -1411,17 +1084,13 @@
       toast("Simulasi dikembalikan ke angka awal.");
     });
 
-    $("#floorplanSvg").addEventListener("click", (e) => {
-      const g = e.target.closest("[data-room-id]");
-      if (!g) return;
-      state.activeRoom = g.dataset.roomId;
+    $("#cycleTabs").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-room-id]");
+      if (!b) return;
+      state.activeRoom = b.dataset.roomId;
       renderFloorplan();
     });
     $("#inspectorCard").addEventListener("click", (e) => {
-      const jf = e.target.closest("[data-jf]");
-      if (jf) { state.journalFilter = jf.dataset.jf; return renderInspector(); }
-      const lv = e.target.closest("[data-lv]");
-      if (lv) { state.lajurView = lv.dataset.lv; return renderInspector(); }
       const rt = e.target.closest("[data-rt]");
       if (rt) { state.reportTab = rt.dataset.rt; return renderInspector(); }
       const lc = e.target.closest("[data-ledger-code]");
@@ -1429,63 +1098,15 @@
       if (e.target.closest("#btnToggleCloseBook")) {
         state.isClosed = !state.isClosed;
         renderInspector();
-        updateDialActive();
         toast(state.isClosed ? "Tutup buku selesai: akun nominal menjadi Rp0." : "Buku dibuka kembali.");
       }
     });
 
     $("#drawerClose").addEventListener("click", closeDrawer);
     $("#drawerBackdrop").addEventListener("click", closeDrawer);
-    $("#btnOpenImport").addEventListener("click", openModal);
-    $("#btnOpenImportMobile").addEventListener("click", () => { $("#mobileNav").hidden = true; openModal(); });
-    $("#importClose").addEventListener("click", closeModal);
-    $("#importBackdrop").addEventListener("click", closeModal);
-
-    const dz = $("#fileDropZone");
-    const fi = $("#importFileInput");
-    dz.addEventListener("click", () => fi.click());
-    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
-    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
-    dz.addEventListener("drop", (e) => {
-      e.preventDefault();
-      dz.classList.remove("dragover");
-      handleFileUpload(e.dataTransfer.files[0]);
-    });
-    fi.addEventListener("change", (e) => {
-      handleFileUpload(e.target.files[0]);
-      e.target.value = "";
-    });
-
-    $("#btnConfirmImport").addEventListener("click", () => {
-      if (!state.pendingImport) return;
-      state.base.regularTx = state.pendingImport.regTx;
-      state.base.adjTx = state.pendingImport.adjTx;
-      state.sim = { revDelta: 0, salaryDelta: 0, rentUsedDelta: 0, supplyUsedDelta: 0, priveDelta: 0 };
-      state.simPreview = { ...state.sim };
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.pendingImport)); } catch (_) {}
-      closeModal();
-      refreshAll();
-      toast("Data spreadsheet berhasil diterapkan!");
-    });
-
-    $("#btnClearCustomData").addEventListener("click", () => {
-      localStorage.removeItem(STORAGE_KEY);
-      state.base = { ...cloneData(window.DS_DATA), isCustom: false };
-      state.sim = { revDelta: 0, salaryDelta: 0, rentUsedDelta: 0, supplyUsedDelta: 0, priveDelta: 0 };
-      state.simPreview = { ...state.sim };
-      $("#importPreview").hidden = true;
-      $("#btnConfirmImport").disabled = true;
-      closeModal();
-      refreshAll();
-      toast("Kembali menggunakan data default dari data.js.");
-      syncFromSupabase();
-    });
-
     $("#btnDownloadCsv").addEventListener("click", exportTemplateCsv);
-    $("#btnModalDownloadCsv").addEventListener("click", exportTemplateCsv);
     $("#btnPrintSummary").addEventListener("click", () => window.print());
     $("#btnResetAll").addEventListener("click", () => {
-      localStorage.removeItem(STORAGE_KEY);
       state.base = { ...cloneData(window.DS_DATA), isCustom: false };
       state.sim = { revDelta: 0, salaryDelta: 0, rentUsedDelta: 0, supplyUsedDelta: 0, priveDelta: 0 };
       state.simPreview = { ...state.sim };
@@ -1495,31 +1116,14 @@
       syncFromSupabase();
     });
 
-    $("#stepperPrev").addEventListener("click", () => jumpStep(state.activeStepIdx - 1));
-    $("#stepperNext").addEventListener("click", () => jumpStep(state.activeStepIdx + 1));
-
-    document.addEventListener("keydown", (e) => {
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
-      if (e.key === "Escape") { closeDrawer(); closeModal(); }
-      if (e.key === "ArrowRight") {
-        state.dialIndex = (state.dialIndex + 1) % state.base.cycleStages.length;
-        updateDialActive();
-      }
-      if (e.key === "ArrowLeft") {
-        state.dialIndex = (state.dialIndex - 1 + state.base.cycleStages.length) % state.base.cycleStages.length;
-        updateDialActive();
-      }
-    });
-
-    window.addEventListener("resize", () => updateDialActive());
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+    window.addEventListener("resize", updateWalkthroughScroll);
   };
 
   // ---------- Supabase Live Sync ----------
   const syncFromSupabase = async () => {
     const sb = window.createDsSupabaseClient ? window.createDsSupabaseClient() : null;
     if (!sb) return;
-    // Hasil "Import Data" lokal diprioritaskan sampai di-reset
-    try { if (localStorage.getItem(STORAGE_KEY)) return; } catch (_) {}
 
     try {
       const [accRes, jrnRes] = await Promise.all([
@@ -1629,7 +1233,6 @@
   const init = () => {
     renderWalkthroughScenes();
     recompute();
-    renderDialWheel();
     refreshAll();
     updateWalkthroughScroll();
     bindScrollEvents();
