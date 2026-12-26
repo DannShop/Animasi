@@ -465,6 +465,18 @@
     `).join("") : "";
   };
 
+  // Layar tegak (HP/tablet): bingkai gambar ke objeknya supaya tidak terpotong
+  const SCENE_BOX = ["650 110 340 420", "610 200 450 340", "540 130 524 366"];
+  const fitScenes = () => {
+    const tall = window.innerWidth / window.innerHeight < 1.25;
+    $$(".wt-scene-svg").forEach((svg, i) => {
+      if (!SCENE_BOX[i]) return;
+      svg.setAttribute("viewBox", tall ? SCENE_BOX[i] : "0 0 1200 720");
+      svg.setAttribute("preserveAspectRatio", tall ? "xMidYMid meet" : "xMidYMid slice");
+      svg.classList.toggle("fit", tall);
+    });
+  };
+
   let wtTicking = false;
   const updateWalkthroughScroll = () => {
     const wrap = $("#walkthrough");
@@ -1232,6 +1244,8 @@
   // ---------- Boot ----------
   const init = () => {
     renderWalkthroughScenes();
+    fitScenes();
+    window.addEventListener("resize", fitScenes);
     recompute();
     refreshAll();
     updateWalkthroughScroll();
